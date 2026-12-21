@@ -120,7 +120,7 @@ body.touch #keyshelp,body:not(.play) #keyshelp{display:none}
 .card h2{font:34px/1.05 'Lilita One',sans-serif;margin:0 0 8px;text-wrap:balance}
 .card p{margin:0 0 12px}
 .hint{font-size:13px;color:#7a6450;margin:10px 0 0}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.games .btn{flex:1 1 calc(33.3% - 10px);font-size:16px;padding:0 6px;line-height:1.1}
 .btn{flex:1;min-height:52px;border:0;border-radius:16px;background:var(--org);color:#fff;font:22px 'Lilita One',sans-serif;box-shadow:0 4px 0 var(--orgd);cursor:pointer;padding:0 16px}
 .btn.alt{background:#e8dcc8;color:var(--ink);box-shadow:0 4px 0 #c9b89c}
 .btn.ol{background:var(--olive);box-shadow:0 4px 0 var(--olived)}
@@ -196,6 +196,67 @@ body.touch #keyshelp,body:not(.play) #keyshelp{display:none}
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---------- Firebase online bridge (GitHub Pages version) ----------
+   Gives the game the same small "room" (live players) and "db" (saves + leaderboard)
+   it uses inside Claude, but backed by Firebase Realtime Database. */
+(function(){
+if(window.claude&&window.claude.use)return;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyC7q3E6QhRginOFNTog722xGNjRlRGu0QM",
+  authDomain:"capyclash-2027.firebaseapp.com",
+  // Copy this from Firebase console > Build > Realtime Database (the link at the top of the Data tab)
+  databaseURL:"https://capyclash-2027-default-rtdb.firebaseio.com",
+  projectId:"capyclash-2027",
+  storageBucket:"capyclash-2027.firebasestorage.app",
+  messagingSenderId:"274579620982",
+  appId:"1:274579620982:web:dabce5108d5d055e6a4b57",
+  measurementId:"G-6YZWHH8Z62"
+};
+const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+let fbP=null;
+function fb(){return fbP||(fbP=Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-database.js')]).then(([A,D])=>({D,db:D.getDatabase(A.initializeApp(FIREBASE_CONFIG))})))}
+function myId(){let id=null;try{id=localStorage.getItem('capyFbUser')}catch(e){}if(!id||!/^[a-z0-9]{8,40}$/.test(id)){id='u'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem('capyFbUser',id)}catch(e){}}return id}
+const key=s=>String(s).replace(/[.#$\[\]\/]/g,'_').slice(0,120)||'_';
+const unpack=v=>{try{return v&&typeof v.j==='string'?JSON.parse(v.j):null}catch(e){return null}};
+const pack=o=>({j:JSON.stringify(o),t:Date.now()});
+
+async function makeRoom(base){const {D,db}=await fb();
+  const peersRef=D.ref(db,base);const meKey=D.push(peersRef).key;const myRef=D.ref(db,base+'/'+meKey);
+  const peers=new Map();peers.set(meKey,{peer:meKey,kind:'viewer',sameTab:true,isMe:true,presence:null});
+  const peerCbs=[],connCbs=[];let connected=false,last=null;
+  const list=()=>[...peers.values()];
+  const emit=(j,u,l)=>{const ch={peers:list(),joined:j,updated:u,left:l};for(const cb of peerCbs){try{cb(ch)}catch(e){console.error(e)}}};
+  const parse=v=>{try{return v&&typeof v.s==='string'?JSON.parse(v.s):null}catch(e){return null}};
+  const write=()=>last===null?Promise.resolve():D.set(myRef,{s:last,t:D.serverTimestamp()});
+  D.onValue(D.ref(db,'.info/connected'),s=>{connected=!!s.val();if(connected){D.onDisconnect(myRef).remove().catch(()=>{});write().catch(()=>{})}for(const c of connCbs){try{c(connected)}catch(e){}}});
+  D.onChildAdded(peersRef,s=>{if(s.key===meKey)return;const p={peer:s.key,kind:'viewer',sameTab:false,isMe:false,presence:parse(s.val())};peers.set(s.key,p);emit([p],[],[])});
+  D.onChildChanged(peersRef,s=>{if(s.key===meKey)return;let p=peers.get(s.key);if(!p){p={peer:s.key,kind:'viewer',sameTab:false,isMe:false};peers.set(s.key,p)}p.presence=parse(s.val());emit([],[p],[])});
+  D.onChildRemoved(peersRef,s=>{if(s.key===meKey){write().catch(()=>{});return}const p=peers.get(s.key);if(!p)return;peers.delete(s.key);emit([],[],[p])});
+  addEventListener('pagehide',()=>{try{D.remove(myRef)}catch(e){}});
+  return{
+    onConnection(ok){connCbs.push(ok);ok(connected)},
+    onPeers(cb){peerCbs.push(cb);cb({peers:list(),joined:list().filter(p=>!p.sameTab),updated:[],left:[]})},
+    peers:list,
+    join(name){return makeRoom('rooms/'+key(name).slice(0,60)+'/peers')},
+    presence(s){last=JSON.stringify(s);peers.get(meKey).presence=s;return write()}
+  }}
+
+async function makeDb(){const {D,db}=await fb();
+  const docApi=(path,id)=>{const r=D.ref(db,path+'/'+key(id));return{id,
+    async get(){const s=await D.get(r);const v=s.exists()?unpack(s.val()):null;return{id,exists:v!==null,data:()=>v,metadata:{fromCache:false}}},
+    set(o){return D.set(r,pack(o))}}};
+  return{collection(p){const path=String(p).split('/').map(key).join('/');return{
+    doc:id=>docApi(path,id),
+    onSnapshot(cb,err){return D.onValue(D.ref(db,path),s=>{const docs=[];s.forEach(c=>{const v=unpack(c.val());if(v!==null)docs.push({id:c.key,data:()=>v})});cb({docs})},e=>{console.warn('Capy Clash online:',e&&e.message);err&&err(e)})}}}}}
+
+window.claude={use(what){
+  if(what==='user')return Promise.resolve({id:async()=>myId()});
+  if(what==='room')return makeRoom('room/peers');
+  if(what==='db')return makeDb();
+  return Promise.resolve(null)}};
+})();
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -755,7 +816,7 @@ const statsC=document.createElement('canvas');statsC.width=512;statsC.height=256
 {const s=new R.Mesh(new R.PlaneGeometry(4.6,2.3),new R.MeshBasicMaterial({map:statsT,side:R.DoubleSide}));s.position.set(-8,2.6,LZ+33);s.rotation.y=PI+.35;scene.add(s);for(const k of[-1,1])box(.18,2.2,.18,0x8a5a32,-8+k*2*Math.cos(.35),1.1,LZ+33-k*2*Math.sin(.35))}
 function drawStats(){drawLb();const g=statsC.getContext('2d');g.fillStyle='#2b1d12';g.fillRect(0,0,512,256);g.strokeStyle='#ff7a1a';g.lineWidth=10;g.strokeRect(8,8,496,240);g.fillStyle='#ffb066';g.font='bold 40px Nunito, sans-serif';g.textAlign='center';g.fillText(String(save.nick).slice(0,14)+' · '+tier(save.rp).n,256,62);
   g.fillStyle='#fff8ec';g.font='bold 34px Nunito, sans-serif';g.fillText(`Wins ${save.wins|0}   ·   KOs ${save.kos|0}`,256,130);g.fillStyle='#ffc83d';g.fillText(`Golden oranges ${save.coins|0}`,256,190);statsT.needsUpdate=true}
-signBoard('CAPY CLASH',7,1.5,'#d95e00',0,3.4,LZ+35.4,PI);
+signBoard('CAPY CLASH',7,1.5,'#d95e00',0,6.2,LZ+35.4,PI);
 const lbC=document.createElement('canvas');lbC.width=512;lbC.height=512;const lbT=new R.CanvasTexture(lbC);lbT.encoding=R.sRGBEncoding;
 {const s=new R.Mesh(new R.PlaneGeometry(3.6,3.6),new R.MeshBasicMaterial({map:lbT,side:R.DoubleSide}));s.position.set(8,3.1,LZ+33);s.rotation.y=PI+.35;scene.add(s);for(const k of[-1,1])box(.18,2.6,.18,0x8a5a32,8+k*1.6*Math.cos(.35),1.3,LZ+33-k*1.6*Math.sin(.35))}
 const lbBoards=[['r','TOP RANKS',-14,PI/2+.35],['m','TIME PLAYED',14,-PI/2-.35]].map(([k,t,x,ry])=>{const c=document.createElement('canvas');c.width=c.height=512;const tx=new R.CanvasTexture(c);tx.encoding=R.sRGBEncoding;const s=new R.Mesh(new R.PlaneGeometry(3.6,3.6),new R.MeshBasicMaterial({map:tx,side:R.DoubleSide}));s.position.set(x,3.1,LZ+27);s.rotation.y=ry;scene.add(s);for(const q of[-1,1])box(.18,2.6,.18,0x8a5a32,x+q*1.6*Math.cos(ry),1.3,LZ+27-q*1.6*Math.sin(ry));return{k,t,c,tx}});
@@ -819,13 +880,13 @@ function mineDoor(x,z,ry,lab){const g=new R.Group();g.position.set(x,0,z);g.rota
   const sb=signBoard(lab,3.4,.7,'#8a5a32',0,4.55,0,0,false);g.add(sb);sb.position.set(0,4.5,.3);return g}
 mineDoor(MDOOR.x,MDOOR.z,PI,'GOLDEN MINE');
 // game doors on the lobby's south wall: walk in to go to that game
-const GDOORS=[{x:15,lab:'CAPY TOWN',k:'town',c:'#3f9a45',g:0x7ee07e},{x:-21,lab:'CAMPFIRE NIGHTS',k:'nights',c:'#d95e00',g:0xffa040},{x:21,lab:'CAPY ESCAPE',k:'escape',c:'#7a4fd1',g:0xb48aff}];
+const GDOORS=[{x:15,lab:'CAPY TOWN',k:'town',c:'#3f9a45',g:0x7ee07e},{x:-21,lab:'CAMPFIRE NIGHTS',k:'nights',c:'#d95e00',g:0xffa040},{x:21,lab:'CAPY ESCAPE',k:'escape',c:'#7a4fd1',g:0xb48aff},{x:0,lab:'CAPYCRAFT',k:'craft',c:'#5a9a2c',g:0x9be86a}];
 for(const d of GDOORS){d.z=LZ+LD-.6;const g=new R.Group();g.position.set(d.x,0,d.z);g.rotation.y=PI;scene.add(g);const fc=parseInt(d.c.slice(1),16);for(const sx of[-1,1])box(.45,3.6,.45,fc,sx*1.45,1.8,0,g);box(3.6,.5,.55,fc,0,3.75,0,g);
   const hole=new R.Mesh(new R.PlaneGeometry(2.5,3.5),new R.MeshBasicMaterial({color:d.g,transparent:true,opacity:.85}));hole.position.set(0,1.75,-.05);g.add(hole);d.hole=hole;
   for(const sx of[-1,1]){const l=sph(.18,0xffffff,sx*1.45,3.2,.35,g,false);l.material=new R.MeshBasicMaterial({color:d.g})}
   const sb=signBoard(d.lab,3.6,.7,d.c,0,0,0,0,false);g.add(sb);sb.position.set(0,4.5,.3)}
 function upDoors(){for(const d of GDOORS){d.hole.material.opacity=.65+.25*Math.sin(clock*3+d.x);if(Math.abs(me.x-d.x)<1.4&&me.z>d.z-.9&&me.z<d.z+3&&me.z<LZ+LD+5){goDoor(d.k);return}}}
-function goDoor(k){snd(300,.4,'sine',.1,600);if(k==='town'){me.x=0;me.z=TNZ-TND+6;me.a=yaw=0;puff(me.x,1,me.z,0x7ee07e,12,.3,4,.6);toast('Welcome to Capy Town! Use the buttons on the left to pick a job, hold items, get your car and more.',3200)}else if(k==='nights')startCamp();else if(k==='escape')openEscape('lobby')}
+function goDoor(k){snd(300,.4,'sine',.1,600);if(k==='town'){me.x=0;me.z=TNZ-TND+6;me.a=yaw=0;puff(me.x,1,me.z,0x7ee07e,12,.3,4,.6);toast('Welcome to Capy Town! Use the buttons on the left to pick a job, hold items, get your car and more.',3200)}else if(k==='nights')startCamp();else if(k==='escape')openEscape('lobby');else if(k==='craft')openEscape('lobby','craft')}
 {const m=mesh(new R.PlaneGeometry(MW*2+5,MD*2+2),new R.MeshStandardMaterial({map:canvasTex('#6b5640',['#5a4734','#7d684f','#4f3e2e'],140,24,12),roughness:1}),0,.03,MZ,scene,false);m.rotation.x=-PI/2;m.receiveShadow=true}
 tunnelHall(0,MZ,MW,MD,MH,0,10,true);
 mineDoor(0,MZ-MD+.4,0,'BACK TO LOBBY');
@@ -1305,7 +1366,7 @@ function spawnNpc(o){const f=NPCFUR.find(c=>c[0]===o.fur)||NPCFUR[(npcs.length)%
   if(o.job)dressJob(m,o.job);if(o.bow){for(const s of[-1,1]){const t=mesh(new R.ConeGeometry(.12,.22,8),0xd8322a,s*.11,1.02,1.18,m.b,false);t.rotation.z=s*PI/2}sph(.06,0xd8322a,0,1.02,1.18,m.b,false)}
   if(o.hat){const h=cyl(.5,.55,.15,o.hat,0,2.3,.75,m.b,false,16);cyl(.35,.4,.35,o.hat,0,2.5,.75,m.b,false,16)}
   const tag=makeTag(o.name,'#ffe7a3');tag.scale.set(2,.5,1);m.g.add(tag);
-  const n={...o,a:o.a||0,a0:o.a||0,m,tag,ph:Math.random()*9,mv:0,i:1,wait:Math.random()*2,gc:0,blink:Math.random()*3};m.g.position.set(n.x,0,n.z);m.g.rotation.y=n.a||0;npcs.push(n);return n}
+  const n={...o,hx:o.x,hz:o.z,a:o.a||0,a0:o.a||0,m,tag,ph:Math.random()*9,mv:0,i:1,wait:Math.random()*2,gc:0,blink:Math.random()*3};m.g.position.set(n.x,0,n.z);m.g.rotation.y=n.a||0;npcs.push(n);return n}
 for(const b of bldgs)if(b.npc){const p=b.npc,[x,z]=bL(b,p.lx,p.lz);spawnNpc({...p,x,z,a:b.rot+p.ry,mandarin:false})}
 {const HL=['Welcome to my house! Make yourself at home.','I love living in Capy Town!','This house is mine, but there are lots of houses For rent!','Want some tea? I just made a fresh pot.','My neighbours are so friendly.','I just painted the walls. Do you like it?','Look for a sign that says For rent to get your own house!'];
   houses.forEach((h,q)=>{if(!h.npcOwner)return;const c=Math.cos(h.rot),sn=Math.sin(h.rot),lx=.4,lz=-.7;spawnNpc({name:h.npcOwner,x:h.x+lx*c+lz*sn,z:h.z-lx*sn+lz*c,a:h.rot,fur:NPCFUR[q%NPCFUR.length][0],hat:q%4===0?[0xff8fc4,0x3f6fa8,0xffc83d][q%3]:0,bow:q%5===2,home:h.i,lines:HL.slice().sort(()=>Math.random()-.5).slice(0,3)})})}
@@ -1315,6 +1376,46 @@ for(const b of bldgs)if(b.npc){const p=b.npc,[x,z]=bL(b,p.lx,p.lz);spawnNpc({...
 {const L2=['Downtown is so busy today!','Have you seen the mansions on the hills?','The view from Capy Tower is amazing.','I just bought a squeaky mandarin at the mall!','Rolling down the hills is the best.'];
   const mr=[[-10,5.8],[10,5.8],[10,-3.5],[-10,-3.5]].map(([lx,lz])=>bL(MALL,lx,lz));
   [['Sprout',[[56,TNZ-4.8],[96,TNZ-4.8]]],['Maple',[[-56,TNZ+4.8],[-96,TNZ+4.8]]],['Olive',[[47.2,TNZ-38],[47.2,TNZ+46]]],['Peaches',mr],['Ginger',[[-96,TNZ+69.2],[-8,TNZ+69.2]]],['Poppy',[[8,TNZ+78.8],[96,TNZ+78.8]]],['Rusty',[[4.8,TNZ+52],[4.8,TNZ+96]]],['Willow',[[-96,TNZ+113.2],[96,TNZ+113.2]]],['Bramble',[[90,TNZ+122.8],[-90,TNZ+122.8]]]].forEach(([name,r],i)=>spawnNpc({name,route:r,x:r[0][0],z:r[0][1],fur:NPCFUR[(i+2)%5][0],hat:i===2?0xffc83d:0,lines:L2.slice().sort(()=>Math.random()-.5).slice(0,3)}))}
+// Ragdolls: NPCs that get shot, blown up or run over tumble, flop down, lie there dizzy, then get back up
+const OUCH=['Ow! What was that for?!','Hey! Not cool!','Ouch, my fluff!','Whoa… the world is spinning…','I saw stars! Real ones!','Rude!!','My mandarin! Where did it go?'],RUNOVER=['Watch where you are driving!!','I got hit by a car! Again!','Beep beep would have been nice!','Hit and run! Officer Rex!!'];
+let ragSay=0,npcPX=0,npcPZ=0;
+function ragNpc(n,vx,vy,vz,why){const m=n.m;if(!n.rag){n.rag={y:groundH(n.x,n.z)+.86,vx:0,vy:0,vz:0,rx:0,rz:0,wx:0,wz:0,t:0,up:0,gnd:false,tx:null,tz:null,ph:Math.random()*9,cd:0,st:0};m.b.position.y=-.9;n.tag.visible=false;for(const e of m.eyes)e.scale.y=.15}
+  const r=n.rag;if(r.up>0){r.up=0;r.rx=m.g.rotation.x;r.rz=m.g.rotation.z;r.y=m.g.position.y}
+  if(why==='car'){r.vx=vx;r.vz=vz;r.vy=Math.max(r.vy,vy)}else{r.vx+=vx;r.vz+=vz;r.vy=Math.max(r.vy,0)+vy}r.t=0;r.gnd=false;r.tx=null;r.cd=.6;
+  // tumble away from the push (local frame: +z is the nose)
+  const c=Math.cos(n.a),sn=Math.sin(n.a),lx=vx*c-vz*sn,lz=vx*sn+vz*c,k=.55;r.wx+=lz*k+(Math.random()-.5)*3;r.wz+=-lx*k+(Math.random()-.5)*3;
+  n.wait=0;n.mv=0;const d=Math.hypot(me.x-n.x,me.z-n.z);
+  if(d<16&&ragSay<=0&&n.gc<=0){ragSay=1.2;n.gc=5;const L=why==='car'?RUNOVER:OUCH;setTimeout(()=>toast(`${n.name}: ${L[Math.floor(Math.random()*L.length)]}`,1800),why==='car'?250:120)}}
+function rayNpcs(ox,oy,oz,dx,dy,dz,maxT){let best=null,bt=maxT;
+  for(const n of npcs){if(!n.m.g.visible)continue;if(Math.abs(n.x-ox)>bt+3||Math.abs(n.z-oz)>bt+3)continue;const r=n.rag,gy=groundH(n.x,n.z),sa=Math.sin(n.a),ca=Math.cos(n.a);
+    const S=r?[[n.x,r.y,n.z,1.05]]:[[n.x-sa*.1,gy+.86,n.z-ca*.1,.95],[n.x+sa*.7,gy+1.52,n.z+ca*.7,.8]];
+    for(const [cx,cy,cz,rad] of S){const lx=cx-ox,ly=cy-oy,lz=cz-oz,b=lx*dx+ly*dy+lz*dz;if(b<0)continue;const q=lx*lx+ly*ly+lz*lz-b*b;if(q>rad*rad)continue;const t=b-Math.sqrt(rad*rad-q);if(t>0&&t<bt){bt=t;best=n}}}
+  return best?{n:best,t:bt}:null}
+function shotNpc(n,d,k,at){ragNpc(n,d.x*k,2.2+k*.32,d.z*k,'shot');puff(at.x,at.y,at.z,0xc4743f,5,.12,3,.4);puff(at.x,at.y,at.z,0xffffff,3,.15,2,.3);hitMarker(false)}
+// is my car hitting n? gives the push, or null
+function carHitNpc(n,spd,cvx,cvz,y){if(!me.drive||spd<3.5||Math.abs(me.y-y)>2.2)return false;const fx=Math.sin(me.a),fz=Math.cos(me.a),rx=n.x-me.x,rz=n.z-me.z,f=rx*fx+rz*fz,sd=rx*fz-rz*fx;
+  if(Math.abs(f)>2.5||Math.abs(sd)>1.6)return false;const sp=Math.min(spd,22),side=Math.sign(sd||1)*sp*.25;
+  ragNpc(n,cvx+fz*side,4+sp*.3,cvz-fx*side,'car');snd(160,.18,'square',.08,70);puff(n.x,y+.9,n.z,0xffffff,6,.25,3,.4);return true}
+function upRag(n,dt,spd,cvx,cvz){const r=n.rag,m=n.m,L=m.legs;r.t+=dt;r.cd-=dt;r.ph+=dt*(r.gnd?2:18);
+  if(r.up>0){r.up+=dt;const k=Math.min(1,r.up/.7),e=k*k*(3-2*k),gx=Math.round(r.rx/(2*PI))*2*PI,gz=Math.round(r.rz/(2*PI))*2*PI,gy=groundH(n.x,n.z)+.86;
+    m.g.rotation.set(r.rx+(gx-r.rx)*e,n.a,r.rz+(gz-r.rz)*e,'YXZ');m.g.position.set(n.x,r.y+(gy-r.y)*e+Math.sin(e*PI)*.35,n.z);L.forEach(l=>{l.rotation.x*=1-e;l.rotation.z*=1-e});
+    if(k>=1){n.rag=null;m.b.position.y=0;m.g.rotation.set(0,n.a,0,'YXZ');for(const l of L){l.rotation.x=0;l.rotation.z=0}for(const e2 of m.eyes)e2.scale.y=1;if(!n.route)n.back=Math.hypot(n.x-n.hx,n.z-n.hz)>.4;
+      if(Math.hypot(me.x-n.x,me.z-n.z)<10&&ragSay<=0){ragSay=1;toast(`${n.name}: ${['Okay… I am okay.','Phew. Still fluffy.','Who turned the town upside down?','Back on my paws!'][Math.floor(Math.random()*4)]}`,1500)}}
+    return}
+  if(r.cd<=0&&carHitNpc(n,spd,cvx,cvz,r.y-.86))return;
+  r.vy-=24*dt;n.x+=r.vx*dt;n.z+=r.vz*dt;r.y+=r.vy*dt;
+  if(Math.abs(n.x)>TNW-1){n.x=Math.sign(n.x)*(TNW-1);r.vx*=-.4}if(n.z<TNZ-TND+1){n.z=TNZ-TND+1;r.vz*=-.4}if(n.z>TNZ+TNS-1){n.z=TNZ+TNS-1;r.vz*=-.4}
+  const g=groundH(n.x,n.z)+.86;
+  if(r.y<g){r.y=g;if(r.vy<-3.5){r.vy*=-.33;r.vx*=.72;r.vz*=.72;r.wx*=.65;r.wz*=.65;if(Math.hypot(me.x-n.x,me.z-n.z)<25)snd(110+Math.random()*40,.08,'sine',.07,60);puff(n.x,g-.7,n.z,0xb59a6a,3,.2,2,.4)}else{r.vy=0;r.gnd=true}}
+  if(r.gnd){const f=Math.max(0,1-dt*5);r.vx*=f;r.vz*=f;r.wx*=Math.max(0,1-dt*7);r.wz*=Math.max(0,1-dt*7);
+    if(r.tx===null&&Math.hypot(r.wx,r.wz)<4){r.tx=Math.round(r.rx/PI)*PI;r.tz=Math.round(r.rz/(PI/2))*(PI/2);if(Math.round(r.tz/(PI/2))%2===0)r.tz+=(r.rz>=r.tz?1:-1)*PI/2}// always end up flopped on a side
+    if(r.tx!==null){r.rx+=(r.tx-r.rx)*Math.min(1,dt*7);r.rz+=(r.tz-r.rz)*Math.min(1,dt*7)}}
+  r.rx+=r.wx*dt;r.rz+=r.wz*dt;
+  m.g.position.set(n.x,r.y,n.z);m.g.rotation.set(r.rx,n.a,r.rz,'YXZ');
+  // floppy legs: flail in the air, limp and twitchy on the ground
+  L.forEach((l,i)=>{const s=i%2?1:-1;if(!r.gnd){l.rotation.x=Math.sin(r.ph+i*1.7)*1.1;l.rotation.z=Math.cos(r.ph*1.3+i)*.6}else{l.rotation.x+=((s*.5+Math.sin(r.ph+i)*.06)-l.rotation.x)*Math.min(1,dt*6);l.rotation.z+=(s*.35-l.rotation.z)*Math.min(1,dt*6)}});
+  if(r.gnd&&r.t>.3){r.st-=dt;if(r.st<=0&&m.g.visible&&Math.hypot(me.x-n.x,me.z-n.z)<30){r.st=.45;const h=m.g.localToWorld(new R.Vector3(0,1.6,.75));puff(h.x,h.y+.6,h.z,0xffd34d,1,.13,1,.6)}}
+  if(r.gnd&&r.t>3.2&&Math.hypot(r.vx,r.vz)<.6){r.up=1e-4;r.rx=m.g.rotation.x;r.rz=m.g.rotation.z}}
 // NPC drivers: capybaras driving cars around the road loops, stopping for you
 const npcCars=[];
 function carLoop(pts,col,fi,name,start){const g=new R.Group();scene.add(g);g.add(carMesh(col));const f=NPCFUR[fi%NPCFUR.length];const cp=makeCapy({fur:f[0],dk:f[1],snt:f[2],mandarin:fi%2===0});cp.gun.visible=false;scene.remove(cp.g);cp.g.position.set(0,.35,-.3);cp.g.scale.setScalar(.72);g.add(cp.g);
@@ -1331,9 +1432,12 @@ function upNpcCars(dt){for(const c of npcCars){const A=c.P[(c.i+c.P.length-1)%c.
     {const ox=c.x,oz=c.z-TNZ,d0=Math.hypot(ox,oz);if(d0<5.4&&d0>.01){c.x=ox/d0*5.4;c.z=TNZ+oz/d0*5.4}}c.g.position.set(c.x,groundH(c.x,c.z),c.z);c.g.rotation.y=c.a;carBox(c);c.cp.b.position.y=Math.sin(clock*9+c.x)*.02*Math.min(1,c.sp)}}
 let greetCD=0,cullT=0;
 function cullTown(){const cx=cam.position.x,cz=cam.position.z,F=150;for(const h of houses)h.g.visible=Math.hypot(h.x-cx,h.z-cz)<F;for(const b of bldgs)b.g.visible=Math.hypot(b.x-cx,b.z-cz)<F+20;for(const n of npcs)n.m.g.visible=Math.hypot(n.x-cx,n.z-cz)<F;for(const c of npcCars)c.g.visible=Math.hypot(c.x-cx,c.z-cz)<F}
-function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);for(const n of npcs){const m=n.m;n.gc=Math.max(0,n.gc-dt);const dx=me.x-n.x,dz=me.z-n.z,d=Math.hypot(dx,dz);const near=d<1.9&&Math.abs(me.y-groundH(n.x,n.z))<2,watch=d<7&&Math.abs(me.y-groundH(n.x,n.z))<3;
-    if(n.route&&!near){if(n.wait>0){n.wait-=dt;n.mv=0}else{const p=n.route[n.i],tx=p[0]-n.x,tz=p[1]-n.z,l=Math.hypot(tx,tz);if(l<.3){n.i=(n.i+1)%n.route.length;n.wait=.5+Math.random()*2}else{const s=1.7;n.x+=tx/l*s*dt;n.z+=tz/l*s*dt;n.mv=s;const ta=Math.atan2(tx,tz);let da=ta-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*8)}}}
+function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);ragSay-=dt;let cvx=me.drive?(me.x-npcPX)/Math.max(dt,1e-3):0,cvz=me.drive?(me.z-npcPZ)/Math.max(dt,1e-3):0,spd=Math.hypot(cvx,cvz);if(spd>30){cvx=cvz=spd=0}npcPX=me.x;npcPZ=me.z;
+  for(const n of npcs){const m=n.m;if(n.rag){upRag(n,dt,spd,cvx,cvz);continue}n.gc=Math.max(0,n.gc-dt);const dx=me.x-n.x,dz=me.z-n.z,d=Math.hypot(dx,dz);const near=d<1.9&&Math.abs(me.y-groundH(n.x,n.z))<2,watch=d<7&&Math.abs(me.y-groundH(n.x,n.z))<3;
+    if(n.back&&!near){const tx=n.hx-n.x,tz=n.hz-n.z,l=Math.hypot(tx,tz);if(l<.3){n.back=false;n.x=n.hx;n.z=n.hz}else{const s=Math.min(1.7,l/dt);n.x+=tx/l*s*dt;n.z+=tz/l*s*dt;n.mv=1.7;n.a+=wrap(Math.atan2(tx,tz)-n.a)*Math.min(1,dt*8)}}
+    else if(n.route&&!near){if(n.wait>0){n.wait-=dt;n.mv=0}else{const p=n.route[n.i],tx=p[0]-n.x,tz=p[1]-n.z,l=Math.hypot(tx,tz);if(l<.3){n.i=(n.i+1)%n.route.length;n.wait=.5+Math.random()*2}else{const s=1.7;n.x+=tx/l*s*dt;n.z+=tz/l*s*dt;n.mv=s;const ta=Math.atan2(tx,tz);let da=ta-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*8)}}}
     else{n.mv=0;const ta=(near||watch)?Math.atan2(dx,dz):(n.route?n.a:n.a0)+Math.sin(clock*.6+n.blink*2)*.9*(n.route?0:1);let da=ta-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*((near||watch)?5:1.5))}
+    if(carHitNpc(n,spd,cvx,cvz,groundH(n.x,n.z)))continue;
     if(d<1.1){if(me.drive){if(n.route){n.x-=dx/d*1.6;n.z-=dz/d*1.6}if(n.gc<=0){toast(`${n.name}: Hey, watch where you're driving!`,1500);n.gc=6}}else if(d>.01){me.x=n.x+dx/d*1.1;me.z=n.z+dz/d*1.1}}
     if(d<2.8&&!me.drive&&Math.abs(me.y)<2&&n.gc<=0&&greetCD<=0){toast(`${n.name}: ${n.lines[Math.floor(Math.random()*n.lines.length)]}`,2600);n.gc=14;greetCD=3.5;snd(780+Math.random()*200,.07,'triangle',.05)}
     m.g.position.set(n.x,groundH(n.x,n.z),n.z);m.g.rotation.y=n.a||0;n.ph+=dt*n.mv*1.6;const k=Math.min(1,n.mv/3),sw=Math.sin(n.ph)*.6*k;m.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?sw:-sw);m.b.position.y=Math.abs(Math.sin(n.ph))*.07*k;
@@ -1548,14 +1652,15 @@ function fire(f,aimPoint){const w=WEAP[f.w];if(!f.alive||f.cd>0||f.rl>0)return f
   const mz=muzzleWorld(f);
   if(w.melee){// swing: hit whoever is in front, close by
     let best=null,bd=w.rng+.8;for(const t of fighters){if(t===f||!t.alive)continue;const dx=t.x-f.x,dz=t.z-f.z,d=Math.hypot(dx,dz);if(d<bd&&Math.abs(wrap(Math.atan2(dx,dz)-f.a))<.9&&Math.abs(t.y-f.y)<1.5){bd=d;best=t}}
-    puff(mz.x,mz.y,mz.z,0xffffff,3,.15,2,.25);if(best)damage(best,w.dmg,f,false,f.w);if(f===me)net.f++;return true}
+    puff(mz.x,mz.y,mz.z,0xffffff,3,.15,2,.25);if(f===me&&inTown())for(const n of npcs){const dx=n.x-f.x,dz=n.z-f.z,d=Math.hypot(dx,dz);if(d<w.rng+1.3&&d>.01&&Math.abs(wrap(Math.atan2(dx,dz)-f.a))<.9&&Math.abs(groundH(n.x,n.z)-f.y)<1.6){const k=5+w.dmg*.08;ragNpc(n,dx/d*k,3+k*.3,dz/d*k,'shot');hitMarker(false)}}if(best)damage(best,w.dmg,f,false,f.w);if(f===me)net.f++;return true}
   if(w.rocket){const d=aimPoint.clone().sub(mz).normalize();const g=new R.Group();cyl(.12,.12,.6,0x6b7a44,0,0,0,g).rotation.x=PI/2;mesh(new R.ConeGeometry(.12,.25,10),0xff7a1a,0,0,.4,g).rotation.x=PI/2;g.position.copy(mz);g.lookAt(mz.clone().add(d));scene.add(g);
     projectiles.push({k:'rocket',g,v:d.multiplyScalar(34),owner:f,t:4});if(f===me)net.f++;return true}
   const pel=w.pel||1,spr=(w.spr+(f.dazeT>0?.09:0))*(f===me&&scoped?.2:f===me&&ads?.45:1)*(f.mv>.5?1.4:1)*(f.crouch?.6:1);
   for(let i=0;i<pel;i++){const d=aimPoint.clone().sub(mz).normalize();d.x+=rand(-spr,spr);d.y+=rand(-spr,spr)*.8;d.z+=rand(-spr,spr);d.normalize();
-    const r=castShot(mz.x,mz.y,mz.z,d.x,d.y,d.z,w.rng,f);const end=mz.clone().addScaledVector(d,r.t);
+    const r=castShot(mz.x,mz.y,mz.z,d.x,d.y,d.z,w.rng,f);const nh=f===me&&inTown()?rayNpcs(mz.x,mz.y,mz.z,d.x,d.y,d.z,Math.min(r.t,w.rng)):null;const end=mz.clone().addScaledVector(d,nh?nh.t:r.t);
     if(pel===1||i<3)tracer(mz,end,f===me?0xfff2a8:f.kind==='remote'?0xa8e0ff:0xffc0a0);
-    if(r.hit)damage(r.hit,w.dmg*(r.head?1.5:1),f,r.head,f.w);
+    if(nh)shotNpc(nh.n,d,Math.min(14,5+w.dmg*.1)*(pel>1?.45:1),end);
+    else if(r.hit)damage(r.hit,w.dmg*(r.head?1.5:1),f,r.head,f.w);
     else if(r.b&&r.b.barrel)hurtBarrel(r.b.barrel,w.dmg,f);
     else if(r.t<w.rng&&(pel===1||i%3===0))puff(end.x,end.y,end.z,r.b==='ground'?0xb59a6a:0xd9c9a8,2,.1,1.5,.3)}
   if(f===me)net.f++;return true}
@@ -1605,9 +1710,10 @@ function earn(c,msg){save.coins+=c;save.gold=(save.gold|0)+c;earned+=c;persist()
 function hurtBarrel(br,dmg,from){br.hp-=dmg;if(br.hp<=0&&br.b.on){br.b.on=false;br.g.visible=false;br.t=20;explode(br.x,.7,br.z,5,90,from,'barrel')}}
 function explode(x,y,z,r,dmg,owner,wkey){explosionFx(x,y,z,r);boom(.4,.7);
   for(const f of fighters){if(!f.alive)continue;const d=Math.hypot(f.x-x,f.y+.9-y,f.z-z);if(d<r){const k=1-d/r;damage(f,dmg*(.35+.65*k)*(f===owner?.5:1),owner,false,wkey||'rocket')}}
+  if(area==='lobby')for(const n of npcs){const dx=n.x-x,dz=n.z-z,d=Math.hypot(dx,dz)||.01;if(d<r*1.3&&Math.abs(groundH(n.x,n.z)-y)<r){const k=(1-d/(r*1.3))*14+4;ragNpc(n,dx/d*k,6+k*.45,dz/d*k,'shot')}}
   for(const br of barrels)if(br.b.on&&Math.hypot(br.x-x,br.z-z)<r*.8)setTimeout(()=>hurtBarrel(br,99,owner),120)}
 function utilLeft(){const u=save.lo.u||'nade';return (me.freeNade|0)+(u==='nade'?save.nades:0)}
-function throwNade(){const u=save.lo.u||'nade';if(!live()||!me||!me.alive||utilLeft()<=0||(state==='lobby'&&u!=='heal'&&u!=='nade'&&false))return;if(me.freeNade>0)me.freeNade--;else{save.nades--;persist()}
+function throwNade(){const u=save.lo.u||'nade';if(u!=='heal'&&inTown())return;if(!live()||!me||!me.alive||utilLeft()<=0||(state==='lobby'&&u!=='heal'&&u!=='nade'&&false))return;if(me.freeNade>0)me.freeNade--;else{save.nades--;persist()}
   if(u==='nade')quest('nade');if(u==='heal'){me.healT=3;snd(660,.25,'sine',.1,990);toast('Munch munch… healing!',1000);updHud();return}
   const {d}=aimRay();const p0=new R.Vector3(me.x+Math.sin(yaw)*.8,me.y+2,me.z+Math.cos(yaw)*.8),v=new R.Vector3(d.x*15,d.y*15+5,d.z*15);
   spawnUtil(u,p0,v,me,false);net.us=(net.us|0)+1;net.ut=[net.us,UKEYS.indexOf(u),...[p0.x,p0.y,p0.z,v.x,v.y,v.z].map(n=>Math.round(n*100)/100)];snd(400,.15,'sine',.1,250);updHud()}
@@ -1916,10 +2022,11 @@ let townForest=null;setTimeout(()=>{try{plantForest()}catch(e){console.error(e)}
 /* ---------- Capy Escape, played inside Capy Clash ---------- */
 const escO=document.createElement('div');escO.id='esco';escO.style.cssText='position:fixed;inset:0;z-index:100;display:none;background:#1d1410';
 escO.innerHTML='<iframe id="escf" title="Capy Escape" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block;z-index:0" allow="autoplay; fullscreen"></iframe><button id="escb" style="position:absolute;left:10px;top:62px;z-index:5;pointer-events:auto;padding:8px 14px;border:0;border-radius:12px;background:rgba(255,248,236,.94);color:#2b1d12;font:900 14px Nunito,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(43,29,18,.25)">⬅ Back to Capy Clash</button>';document.body.appendChild(escO);
-let escOn=false,escFrom='';
-function openEscape(from){escFrom=from;escOn=true;if(document.pointerLockElement)document.exitPointerLock();firing=false;state='escape';document.body.classList.remove('play');$('scr').classList.remove('on');const f=$('escf');f.src='escape.html';escO.style.display='block';setTimeout(()=>{try{f.focus()}catch(e){}},400)}
-function closeEscape(){escOn=false;escO.style.display='none';$('escf').src='about:blank';if(escFrom==='lobby'){enterLobby();const d=GDOORS.find(q=>q.k==='escape');me.x=d.x;me.z=d.z-3.2;me.a=yaw=PI}else menuScreen()}
+let escOn=false,escFrom='',escWhich='escape';
+function openEscape(from,which){escWhich=which==='craft'||which==='god'||which==='race'||which==='click'?which:'escape';$('escb').style.display=escWhich==='god'||escWhich==='click'?'none':'';escFrom=from;escOn=true;if(document.pointerLockElement)document.exitPointerLock();firing=false;state='escape';document.body.classList.remove('play');$('scr').classList.remove('on');const f=$('escf');f.src=escWhich+'.html';f.title=escWhich==='craft'?'CapyCraft':escWhich==='god'?'Capy World':escWhich==='race'?'Capy Racing':escWhich==='click'?'Capy Click':'Capy Escape';escO.style.display='block';setTimeout(()=>{try{f.focus()}catch(e){}},400)}
+function closeEscape(){escOn=false;escO.style.display='none';$('escf').src='about:blank';const d=GDOORS.find(q=>q.k===escWhich);if(escFrom==='lobby'&&d){enterLobby();me.x=d.x;me.z=d.z-3.2;me.a=yaw=PI}else menuScreen()}
 $('escb').addEventListener('click',closeEscape);
+addEventListener('message',e=>{if(e.data==='capyWorldBack'&&escOn&&e.source===$('escf').contentWindow)closeEscape()});
 function enterLobby(){drawRB();clearMatch();rd=null;setMap(null);$('banner').classList.remove('on');area='lobby';scoped=false;firing=false;makeMe('lobby');me.x=rand(-3,3);me.z=LZ+29;me.y=0;yaw=me.a=PI;pitch=0;drawStats();
   addDummies();practice=0;lastDmg=0;state='lobby';goLive();toast('Welcome to the hub! Stand on a pad to queue for a match.',3000)}
 function upLobby(dt){upMine(dt);upTown(dt);upForest(dt);upRP();upRange(dt);if(!inMine()&&!inTown()&&!inForest())upDoors();for(const sp of spinners){sp.o.rotation.y+=dt*1.5;sp.o.position.y=sp.y+Math.sin(clock*2)*.25}for(const d of displays)d.rotation.y+=dt*.8;
@@ -2073,12 +2180,12 @@ function menuScreen(){state='menu';area=null;rd=null;setMap(null);document.body.
   <div class="status" id="netstat">${netLine()}</div>
   <div class="invite"><b>Play with friends:</b> open the Share menu at the top of this page and add them. When they open it and press Play, they land in this lobby with you. Step onto the same pad together: 1v1 Duel or 2v2 Squad puts you on teams (bots fill empty spots), and Free-for-all is everyone against everyone.</div>
   <div class="btns"><button class="btn" data-act="lobby">Play</button><button class="btn ol" data-act="shop">Shop</button><button class="btn alt" data-act="lb">Leaderboard</button></div>
-  <div class="btns"><button class="btn" data-act="town" style="background:#3f9a45">🏡 Capy Town</button><button class="btn" data-act="mine" style="background:#c98a1f">⛏️ Golden Mine</button><button class="btn" data-act="nights" style="background:#d95e00">🔥 Campfire Nights</button><button class="btn" data-act="escape" style="background:#7a4fd1">🐾 Capy Escape</button></div>
+  <div class="btns games"><button class="btn" data-act="town" style="background:#3f9a45">🏡 Capy Town</button><button class="btn" data-act="mine" style="background:#c98a1f">⛏️ Golden Mine</button><button class="btn" data-act="nights" style="background:#d95e00">🔥 Campfire Nights</button><button class="btn" data-act="escape" style="background:#7a4fd1">🐾 Capy Escape</button><button class="btn" data-act="craft" style="background:#5a9a2c">🧱 CapyCraft</button><button class="btn" data-act="god" style="background:#2f8fd0">🌍 Capy World</button><button class="btn" data-act="race" style="background:#e8473a">🏎️ Capy Racing</button><button class="btn" data-act="click" style="background:#f08a24">🍊 Capy Click</button></div>
   <p class="hint">${tierTag(save.rp)} ${save.rp|0} rank points · ${save.wins|0} wins · ${save.kos|0} knockouts all-time. Each device is its own player, with its own golden oranges, gear and leaderboard spot.</p>`);
   const nick=$('nick');nick.addEventListener('input',()=>{save.nick=nick.value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12)||'Capy';persist()});
   $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.diff=+b.dataset.d;persist();menuScreen()})}
 function lobbyHtml(){const ps=lobbyPeers();if(!ps.length)return'';return '<div class="lobby">'+ps.slice(0,10).map(p=>`<div><span>${esc(String(p.presence.nk).replace(/[\u0000-\u001f]/g,'').slice(0,14))}</span><i class="${p.presence.pl?'':'m'}">${p.presence.pl===1?({duel:'in a duel',squad:'in a squad match',rush:'in Gun Rush'}[p.presence.mo]||'in free-for-all'):p.presence.pl===2?'in lobby':'in menu'}</i></div>`).join('')+'</div>'}
-function netLine(){if(!net.room)return'Playing against bots. Live multiplayer turns on when this page is opened in Claude.';
+function netLine(){if(!net.room)return'Playing against bots. The online server is not reachable right now.';
   const n=Object.keys(net.remotes).length;const inLobby=(net.room.peers?net.room.peers():[]).filter(p=>!p.sameTab&&p.kind==='viewer').length;
   return net.on?`<b>Online.</b> ${inLobby?`${inLobby} other ${inLobby===1?'capy is':'capys are'} here now. Everyone who presses Play meets in the lobby.${lobbyHtml()}`:'No one else is here right now. Bots will keep you busy, and friends you share this page with show up live.'}`:'Connecting to the live arena…'}
 function unlockAll(){save.owned=WORDER.slice();save.armor=Object.keys(ARMOR);save.pows=Object.keys(POWERS);save.ut=Object.keys(UTIL);save.skins=save.skins||{};for(const g of WORDER){if(g==='paw')continue;save.skins[g]=Object.keys(SKINS)}cleanSave();persist();toast('🍊 SECRET FOUND! Every gun, skin, armor piece and power is yours!',3200);snd(784,.1,'triangle',.12);setTimeout(()=>snd(1047,.1,'triangle',.12),110);setTimeout(()=>snd(1568,.2,'triangle',.12),220)}
@@ -2119,7 +2226,7 @@ $('card').addEventListener('click',e=>{unlockAudio();const b=e.target.closest('[
   if(b.dataset.buy)return buy(b.dataset.buy);if(b.dataset.crate)return openCrate();if(b.dataset.claim!==undefined){claimQ(+b.dataset.claim);return shopScreen()}if(b.dataset.skin!==undefined){const [k,id]=b.dataset.skin.split(':');if(id)save.eq[k]=id;else delete save.eq[k];persist();snd(600,.06,'triangle',.08);return shopScreen()}if(b.dataset.lo){const [sl,k]=b.dataset.lo.split(':');save.lo[sl]=k;cleanSave();persist();snd(600,.06,'triangle',.08);if(prepOpen){applyKit();for(const x of b.parentNode.children)x.classList.toggle('on',x===b);return}return shopScreen()}
   if(b.dataset.vote){me.vote=b.dataset.vote;for(const x of document.querySelectorAll('.mc'))x.classList.toggle('on',x===b);snd(700,.06,'triangle',.08);updPrep();return}
   if(b.dataset.ready){me.ready=true;closePrep();snd(880,.12,'triangle',.1,1320);applyKit();if(!touchMode)lockPtr();banner('Ready!<small>Waiting for the map vote…</small>',1600);return}const a=b.dataset.act;
-  if(a==='nights')startCamp();else if(a==='escape')openEscape('menu');else if(a==='play')startMatch(mode);else if(a==='lobby')enterLobby();else if(a==='town'||a==='mine'){enterLobby();if(a==='town'){me.x=0;me.z=TNZ-TND+6;toast('Welcome to Capy Town! Claim a house, drive a car, or use the buttons on the left.',3200)}else{me.x=0;me.z=MZ-MD+3;toast('Welcome to the Golden Mine! Mine the gold veins in the walls, and hop in a cart to ride around.',3200)}me.a=yaw=0}else if(a==='shop')shopScreen(state);else if(a==='menu')menuScreen();else if(a==='lb')lbScreen(state==='paused'?'paused':'menu','r');else if(a==='resume')resume();else if(a==='quit'){if(inArena())enterLobby();else menuScreen()}});
+  if(a==='nights')startCamp();else if(a==='escape')openEscape('menu');else if(a==='craft')openEscape('menu','craft');else if(a==='god')openEscape('menu','god');else if(a==='race')openEscape('menu','race');else if(a==='click')openEscape('menu','click');else if(a==='play')startMatch(mode);else if(a==='lobby')enterLobby();else if(a==='town'||a==='mine'){enterLobby();if(a==='town'){me.x=0;me.z=TNZ-TND+6;toast('Welcome to Capy Town! Claim a house, drive a car, or use the buttons on the left.',3200)}else{me.x=0;me.z=MZ-MD+3;toast('Welcome to the Golden Mine! Mine the gold veins in the walls, and hop in a cart to ride around.',3200)}me.a=yaw=0}else if(a==='shop')shopScreen(state);else if(a==='menu')menuScreen();else if(a==='lb')lbScreen(state==='paused'?'paused':'menu','r');else if(a==='resume')resume();else if(a==='quit'){if(inArena())enterLobby();else menuScreen()}});
 
 /* ---------- hud ---------- */
 let toastT=0;function toast(m,ms=1500){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Capy Click</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1d12;--cream:#fff8ec;--orange:#f08a24;--panel:340px}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe8ff;font-family:Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;left:0;top:0;bottom:0;right:var(--panel);touch-action:none;cursor:pointer}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#side{position:fixed;right:0;top:0;bottom:0;width:var(--panel);background:#fff3e0;border-left:4px solid var(--ink);display:flex;flex-direction:column;z-index:6}
+@media (max-width:460px){#tabs button{font-size:13px}}
+@media (max-aspect-ratio:1/1){#stage{right:0;bottom:46%}#side{left:0;width:auto;top:54%;border-left:0;border-top:4px solid var(--ink)}}
+#top{position:absolute;left:0;right:0;top:0;text-align:center;pointer-events:none;padding-top:10px;z-index:3}
+#bank{font-size:clamp(30px,6vw,46px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--ink);line-height:1.05}
+#rate{display:inline-block;margin-top:4px;font-size:15px;font-weight:900;color:#fff;background:rgba(43,29,18,.5);padding:2px 12px;border-radius:12px}
+#buffs{margin-top:6px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#buffs span{font-size:13px;font-weight:900;color:var(--ink);background:#ffe14a;border:2px solid var(--ink);border-radius:10px;padding:1px 8px}
+#back{position:absolute;left:10px;top:10px;z-index:7;border:0;border-radius:14px;background:var(--cream);font:900 16px Nunito,sans-serif;padding:8px 12px;box-shadow:0 3px 0 rgba(43,29,18,.35);cursor:pointer;color:var(--ink)}
+#mute{position:absolute;right:10px;top:10px;z-index:7;border:0;border-radius:14px;background:var(--cream);font:900 16px Nunito,sans-serif;padding:8px 10px;box-shadow:0 3px 0 rgba(43,29,18,.35);cursor:pointer}
+#hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-weight:900;font-size:18px;color:#fff;-webkit-text-stroke:1px var(--ink);pointer-events:none;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.pop{position:absolute;font-weight:900;font-size:24px;color:#fff;-webkit-text-stroke:1.5px var(--ink);pointer-events:none;z-index:4;white-space:nowrap;animation:rise 1s ease-out forwards}
+.pop.big{font-size:34px;color:#ffe14a}
+@keyframes rise{to{transform:translateY(-90px);opacity:0}}
+#gold{position:absolute;z-index:5;width:76px;height:76px;font-size:58px;line-height:76px;text-align:center;display:none;cursor:pointer;filter:drop-shadow(0 0 12px #ffd23a) drop-shadow(0 0 4px #fff);animation:spin 3s linear infinite}
+#gold::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 30px 10px rgba(255,214,60,.55)}
+@keyframes spin{0%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(12deg) scale(1.12)}100%{transform:rotate(-12deg) scale(1)}}
+#tabs{display:flex;border-bottom:3px solid var(--ink)}
+#tabs button{flex:1;white-space:nowrap;border:0;background:#ffe2b8;font:900 15px Nunito,sans-serif;padding:10px 2px;cursor:pointer;color:var(--ink);border-right:2px solid rgba(43,29,18,.2)}
+#tabs button:last-child{border-right:0}
+#tabs button.on{background:var(--orange);color:#fff}
+#tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e8473a;margin-left:3px;vertical-align:2px}
+#buyAmt{display:flex;gap:6px;padding:8px 10px 0;align-items:center;font-weight:900;font-size:14px}
+#buyAmt button{border:2px solid var(--ink);background:var(--cream);border-radius:10px;font:900 13px Nunito,sans-serif;padding:3px 10px;cursor:pointer;color:var(--ink)}
+#buyAmt button.on{background:var(--ink);color:#fff}
+#list{flex:1;overflow-y:auto;padding:8px 10px 14px;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:10px;background:var(--cream);border:3px solid var(--ink);border-radius:16px;padding:8px 10px;margin-bottom:8px;cursor:pointer;box-shadow:0 3px 0 rgba(43,29,18,.25);transition:transform .05s}
+.row:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(43,29,18,.25)}
+.row.no{opacity:.55;cursor:default}
+.row.lock{filter:grayscale(1) brightness(.85);opacity:.5}
+.row.done{background:#dff3d6;cursor:default}
+.row.sel{background:#ffe14a}
+.ic{font-size:34px;width:44px;text-align:center;flex:none}
+.mid{flex:1;min-width:0}
+.nm{font-weight:900;font-size:16px}
+.ds{font-size:12px;font-weight:700;color:#6b4a2e;line-height:1.2}
+.cost{font-weight:900;font-size:14px;white-space:nowrap}
+.cost.bad{color:#c0392b}
+.own{font-weight:900;font-size:26px;color:rgba(43,29,18,.35);flex:none;min-width:30px;text-align:right}
+.sec{font-weight:900;font-size:13px;color:#8a5a2b;margin:10px 2px 6px;text-transform:uppercase;letter-spacing:.5px}
+.nap{background:linear-gradient(#b9a4ff,#8f74e6);color:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px;text-align:center;margin-bottom:10px}
+.nap b{font-size:24px}
+.nap button{margin-top:10px;border:0;border-radius:14px;background:#fff;color:#5b3fb8;font:900 18px Nunito,sans-serif;padding:10px 20px;cursor:pointer;box-shadow:0 3px 0 rgba(43,29,18,.35)}
+.nap button:disabled{opacity:.5;cursor:default}
+.stat{display:flex;justify-content:space-between;font-weight:800;font-size:14px;padding:4px 2px;border-bottom:1px dashed rgba(43,29,18,.2)}
+.ach{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:3px;border-radius:12px;background:#e9d9c2;font-size:24px;border:2px solid rgba(43,29,18,.25);filter:grayscale(1);opacity:.45}
+.ach.got{background:#ffe14a;filter:none;opacity:1;border-color:var(--ink)}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-120px);background:var(--cream);border:3px solid var(--ink);border-radius:16px;padding:8px 16px;font-weight:900;font-size:16px;z-index:30;transition:transform .3s;box-shadow:0 4px 0 rgba(43,29,18,.3);max-width:80vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:rgba(43,29,18,.5);z-index:40;display:none;align-items:center;justify-content:center}
+#modal.on{display:flex}
+#modal .card{background:var(--cream);border:4px solid var(--ink);border-radius:22px;padding:18px 22px;max-width:360px;width:calc(100% - 40px);text-align:center;font-weight:800}
+#modal h2{margin:0 0 8px;font-size:26px}
+#modal button{margin:10px 4px 0;border:0;border-radius:14px;background:#3f9a45;color:#fff;font:900 18px Nunito,sans-serif;padding:10px 20px;cursor:pointer;box-shadow:0 3px 0 rgba(43,29,18,.35)}
+#modal button.alt{background:#e9d9c2;color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="top"><div id="bank">0 🍊</div><div id="rate">0 per second</div><div id="buffs"></div></div>
+  <button id="back" title="Back to Capy Clash">⬅</button>
+  <button id="mute" title="Sound">🔊</button>
+  <div id="gold" title="Golden mandarin!">🍊</div>
+  <div id="hint">Tap the capybara!</div>
+</div>
+<div id="side">
+  <div id="tabs"><button data-t="help" class="on">🐾 Helpers</button><button data-t="up">⭐ Upgrades</button><button data-t="look">🎀 Looks</button><button data-t="nap">💤 Nap</button></div>
+  <div id="buyAmt">Buy: <button data-n="1" class="on">x1</button><button data-n="10">x10</button><button data-n="100">x100</button></div>
+  <div id="list"></div>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="card" id="mcard"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const T=THREE,PI=Math.PI,$=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
+const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+
+/* ---------- renderer ---------- */
+const canvas=$('gl'),stage=$('stage');
+const ren=new T.WebGLRenderer({canvas,antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));
+ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();scene.background=new T.Color(0xbfe8ff);scene.fog=new T.Fog(0xbfe8ff,30,70);
+const cam=new T.PerspectiveCamera(40,1,.1,200);
+scene.add(new T.HemisphereLight(0xfff4e0,0x6b8f3a,.8));
+const sun=new T.DirectionalLight(0xfff0d0,.85);sun.position.set(8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+{const sc=sun.shadow.camera;sc.left=-14;sc.right=14;sc.top=14;sc.bottom=-14;sc.near=1;sc.far=50;sun.shadow.bias=-.0008}
+scene.add(sun);
+function resize(){const r=stage.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();placeCam()}
+let camDist=13;
+function placeCam(){camDist=cam.aspect<1?13/Math.max(.55,cam.aspect)*.8:12;}
+
+/* ---------- Capy Clash capybara (copied from Capy Clash index.html: makeCapy + fur shells + holiday hats) ---------- */
+const CAPY=(()=>{const R=T;const lin=c=>new R.Color(c);
+const mats={};const M=c=>mats[c]||(mats[c]=new R.MeshStandardMaterial({color:lin(c),roughness:.82,metalness:0}));
+function mesh(geo,c,x,y,z,par=scene,sh=true){const m=new R.Mesh(geo,typeof c==='number'?M(c):c);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;par.add(m);return m}
+const rcache={};
+function rbox(w,h,d){const k=w+'_'+h+'_'+d;if(rcache[k])return rcache[k];const r=Math.min(w,h,d)*.28,g=new R.BoxGeometry(w,h,d,5,5,5),p=g.attributes.position,n=g.attributes.normal,v=new R.Vector3(),c=new R.Vector3(),hw=w/2-r,hh=h/2-r,hd=d/2-r;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(clamp(v.x,-hw,hw),clamp(v.y,-hh,hh),clamp(v.z,-hd,hd));v.sub(c).normalize();n.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(c);p.setXYZ(i,v.x,v.y,v.z)}return rcache[k]=g}
+const box=(w,h,d,c,x,y,z,par,sh)=>mesh(Math.min(w,h,d)>.1&&Math.max(w,h,d)<30?rbox(w,h,d):new R.BoxGeometry(w,h,d),c,x,y,z,par,sh);
+const sgeo={};const sph=(r,c,x,y,z,par,sh)=>mesh(sgeo[r]||(sgeo[r]=new R.SphereGeometry(r,24,16)),c,x,y,z,par,sh);
+const cyl=(r1,r2,h,c,x,y,z,par,sh,seg=20)=>mesh(new R.CylinderGeometry(r1,r2,h,seg),c,x,y,z,par,sh);
+const FURN=7,furCache={};let furTex=null;
+function addFur(root,cols){
+  if(!furTex){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createImageData(64,64);
+    for(let i=0;i<64*64;i++){const v=Math.random()**.8*255;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}x.putImageData(d,0,0);
+    furTex=new R.CanvasTexture(c);furTex.wrapS=furTex.wrapT=R.RepeatWrapping;furTex.repeat.set(10,5);furTex.magFilter=R.NearestFilter;furTex.minFilter=R.NearestFilter;furTex.generateMipmaps=false}
+  const mat=furMat;
+  const targets=[];root.traverse(o=>{if(o.isMesh&&o.material.color&&cols.some(c=>o.material===M(c)))targets.push(o)});
+  for(const o of targets)for(let L=1;L<=FURN;L++){const col=cols.find(c=>o.material===M(c));const sh=new R.Mesh(o.geometry,mat(col,L));sh.receiveShadow=true;sh.userData.fur={col,L,part:o.userData.part||''};o.add(sh)}}
+// fur shell material; clip 'head' hides fur under a helmet, 'body' hides it under a vest
+function furMat(col,L,clip=''){const k=col+'_'+L+'_'+clip;if(furCache[k])return furCache[k];const t=L/FURN,base=lin(col).multiplyScalar(.9+.18*t);
+  const m=new R.MeshStandardMaterial({color:base,roughness:1,alphaMap:furTex,alphaTest:.12+.62*t});
+  m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vLP;\n'+sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*'+(L*.009).toFixed(4)+';vLP=position;');
+    if(clip){const cond=clip==='head'?'vLP.y>0.13':'vLP.y<0.7&&vLP.y>-0.8';sh.fragmentShader='varying vec3 vLP;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if('+cond+') discard;')}};
+  m.customProgramCacheKey=()=>'fur'+L+clip;return furCache[k]=m}
+function furArmor(m,arm){const helm=arm.includes('helmet'),vest=arm.includes('vest')||arm.includes('heavy')||arm.includes('wintercoat');m.b.traverse(o=>{const f=o.userData.fur;if(!f)return;
+  if(f.part==='ear'){o.visible=!helm;return}const clip=f.part==='head'&&helm?'head':f.part==='body'&&vest?'body':'';o.material=furMat(f.col,f.L,clip)})}
+function orangeMesh(par,x,y,z){const o=sph(.32,0xff7a1a,x,y,z,par);o.scale.y=.85;for(const s of[-1,1]){const l=sph(.12,0x3f9a45,x+s*.1,y+.3,z,par,false);l.scale.set(1,.3,.55);l.rotation.z=s*.4}return o}
+// opt: {fur,dk,snt,shells,mandarin,scarf}
+// holiday hats: every capybara wears a small tilted hat on holidays, and it cannot be taken off. ?holiday=x previews one
+const HOLIDAYS={christmas:{n:'Christmas',e:'🎅'},newyear:{n:'New Year',e:'🎉'},valentine:{n:"Valentine's Day",e:'💖'},easter:{n:'Easter',e:'🐰'},halloween:{n:'Halloween',e:'🎃'},birthday:{n:'Birthday',e:'🎂'}};
+const HOLIDAY=(()=>{const q=(location.search.match(/holiday=(\w+)/)||[])[1];if(q==='none')return '';if(HOLIDAYS[q])return q;const d=new Date(),y=d.getFullYear(),mo=d.getMonth()+1,dy=d.getDate();
+  if(mo===11&&dy===2)return 'birthday';if(mo===12&&dy>=30||mo===1&&dy<=3)return 'newyear';if(mo===12&&dy<=29)return 'christmas';if(mo===2&&dy>=7&&dy<=14)return 'valentine';if(mo===10&&dy>=20)return 'halloween';
+  {const a=y%19,b=Math.floor(y/100),c=y%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),em=Math.floor((h+l-7*m+114)/31),ed=(h+l-7*m+114)%31+1;
+   const es=new Date(y,em-1,ed),diff=(new Date(y,mo-1,dy)-es)/864e5;if(diff>=-7&&diff<=1)return 'easter'}return ''})();
+function holHat(b,k){const g=new R.Group();g.position.set(.36,2.28,.88);g.rotation.set(-.15,0,-.5);g.scale.setScalar(.62);b.add(g);
+  if(k==='christmas'){const c=mesh(new R.ConeGeometry(.42,.95,16),0xd8322a,0,.5,0,g);c.rotation.z=.25;const band=mesh(new R.TorusGeometry(.42,.12,10,20),0xfff8ec,0,.05,0,g);band.rotation.x=PI/2;sph(.14,0xfff8ec,-.12,.97,0,g)}
+  else if(k==='newyear'){const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffc83d':'#9a6aff';x.fillRect(0,i*8,64,8)}const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;
+    mesh(new R.ConeGeometry(.36,1,16),new R.MeshStandardMaterial({map:t}),0,.5,0,g);sph(.13,0xff4fb8,0,1.02,0,g)}
+  else if(k==='valentine'){const band=mesh(new R.TorusGeometry(.4,.05,8,20,PI),0xff4fb8,0,0,0,g);for(const s of[-1,1])sph(.2,0xff3b6a,s*.14,.55,0,g);const tip=mesh(new R.ConeGeometry(.27,.36,12),0xff3b6a,0,.3,0,g);tip.rotation.x=PI;g.rotation.set(-.15,0,-.35)}
+  else if(k==='easter'){for(const s of[-1,1]){const e=sph(.2,0xfff8ec,s*.22,.6,0,g);e.scale.set(.75,2.2,.5);e.rotation.z=-s*.2;const n=sph(.12,0xffb3c8,s*.22,.6,.07,g,false);n.scale.set(.6,1.9,.3);n.rotation.z=-s*.2}}
+  else if(k==='birthday'){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#4fc3ff';x.fillRect(0,0,64,64);const cl=['#ffe14a','#ff4fb8','#ffffff','#7dff9a'];for(let i=0;i<18;i++){x.fillStyle=cl[i%4];x.beginPath();x.arc((i*23)%64,(i*37)%64,4,0,7);x.fill()}const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;
+    mesh(new R.ConeGeometry(.36,1,16),new R.MeshStandardMaterial({map:t}),0,.5,0,g);const fr=mesh(new R.TorusGeometry(.35,.07,8,18),0xffe14a,0,.04,0,g,false);fr.rotation.x=PI/2;for(let i=0;i<5;i++){const a=i/5*PI*2,q=mesh(new R.ConeGeometry(.06,.22,6),[0xff4fb8,0xffe14a,0x7dff9a,0xffffff,0xff7a1a][i],Math.cos(a)*.06,1.08,Math.sin(a)*.06,g,false);q.rotation.set(Math.sin(a)*.7,0,-Math.cos(a)*.7)}sph(.1,0xffe14a,0,1.02,0,g)}
+  else if(k==='halloween'){cyl(.62,.62,.05,0x2b2440,0,0,0,g,true,20);const c=mesh(new R.ConeGeometry(.36,1.05,16),0x2b2440,0,.53,0,g);c.rotation.z=.3;cyl(.37,.37,.12,0xff7a1a,0,.1,0,g,false,16)}
+  return g}
+function makeCapy(opt){const g=new R.Group(),b=new R.Group();g.add(b);const fur=opt.fur,dk=opt.dk,snt=opt.snt,ink=0x15100c,eyes=[];
+  const body=sph(1,fur,0,.9,-.1,b);body.scale.set(.88,.8,1.02);body.userData.part='body';
+  const head=sph(.85,fur,0,1.6,.75,b);head.scale.set(1.15,.95,.95);head.userData.part='head';
+  const mz=sph(.3,snt,0,1.55,1.47,b,false);mz.scale.set(1.05,.95,.55);
+  const ns=sph(.065,ink,0,1.64,1.62,b,false);ns.scale.set(1.4,.75,.6);
+  box(.026,.09,.02,ink,0,1.555,1.645,b,false);
+  for(const s of[-1,1]){const m=box(.026,.075,.02,ink,s*.035,1.49,1.635,b,false);m.rotation.z=s*.9}
+  for(const s of[-1,1]){const e=sph(.105,ink,s*.47,1.6,1.44,b,false);e.scale.set(1,1.05,.5);eyes.push(e);
+    const bl=sph(.16,0xe3a596,s*.66,1.42,1.33,b,false);bl.scale.set(1.1,.55,.35);bl.rotation.y=s*.55;
+    const ear=sph(.3,dk,s*.66,2.2,.55,b);ear.scale.set(1,1,.5);ear.userData.part='ear';
+    const inr=sph(.18,0x9a4e2e,s*.66,2.19,.67,b,false);inr.scale.set(1,1,.3);
+    const tuft=sph(.28,dk,s*.62,.55,-.55,b);tuft.scale.set(.6,.7,.9)}
+  const legs=[];for(const s of[-1,1])for(const f of[-1,1]){const p=new R.Group();p.position.set(s*.45,.5,f*.55);const l=sph(.24,dk,0,-.22,0,p);l.scale.set(1,1.25,1.1);b.add(p);legs.push(p)}
+  for(const o of b.children)if(o.isMesh&&!o.castShadow){const d=o.position.clone().sub(new R.Vector3(0,1.6,.75));if(d.z>.3)o.position.add(d.normalize().multiplyScalar(.06))}
+  const top=new R.Group();top.position.set(0,2.3,.75);b.add(top);if(opt.mandarin)orangeMesh(top,0,.2,0);
+  let scarf=null;if(opt.scarf){const sc=mesh(new R.TorusGeometry(.62,.13,10,24),opt.scarf,0,1.08,.85,b,false);sc.rotation.x=PI/2-.25;sc.scale.set(1.15,1,1);const tail=box(.22,.5,.12,opt.scarf,.35,.95,1.3,b,false);tail.rotation.z=.35;scarf=[sc,tail]}
+  if(opt.shells)addFur(b,[fur,dk]);
+  if(HOLIDAY&&opt.hol!==false)holHat(b,HOLIDAY);
+  const gear=new R.Group();b.add(gear);const gun=new R.Group();gun.position.set(.86,1.0,1.12);b.add(gun);
+  g.scale.setScalar(.95);scene.add(g);return{g,b,legs,eyes,top,gear,gun,scarf,scarfCol:opt.scarf,gunKey:null,gearKey:null}}
+return{makeCapy,HOLIDAY}})();
+
+/* ---------- helpers for little models ---------- */
+const matC={};
+function mat(c,o={}){const k=c+JSON.stringify(o);return matC[k]||(matC[k]=new T.MeshLambertMaterial(Object.assign({color:c},o)))}
+function mesh(g,c,x=0,y=0,z=0,p,o){const m=new T.Mesh(g,typeof c==='number'?mat(c,o):c);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);return m}
+const SPH=new T.SphereGeometry(1,20,14),BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(1,1,1,16),CONE=new T.ConeGeometry(1,1,16);
+
+/* ---------- game data ---------- */
+const FURS=[
+ {n:'Classic',c:[0xc4743f,0xb0613a,0xaa5a35],need:'Free',ok:()=>true},
+ {n:'Honey',c:[0xd99a5e,0xbf834c,0xb07040],need:'Earn 10K mandarins in total',ok:()=>S.lifetime>=1e4},
+ {n:'Cocoa',c:[0x9a6a45,0x825739,0x784e33],need:'Earn 1M mandarins in total',ok:()=>S.lifetime>=1e6},
+ {n:'Sandy',c:[0xe0b07a,0xc99a66,0xbb8a5a],need:'Earn 100M mandarins in total',ok:()=>S.lifetime>=1e8},
+ {n:'Midnight',c:[0x7d5236,0x68442c,0x5f3d28],need:'Take a Big Nap',ok:()=>S.naps>=1},
+ {n:'Golden',c:[0xe8b84a,0xd09a30,0xc08a28],need:'Earn 1T mandarins in total',ok:()=>S.lifetime>=1e12},
+];
+const SCARVES=[
+ {n:'No scarf',c:null,need:'Free',ok:()=>true},
+ {n:'Red scarf',c:0xe8473a,need:'Free',ok:()=>true},
+ {n:'Blue scarf',c:0x4aa3e8,need:'Catch a golden mandarin',ok:()=>S.golds>=1},
+ {n:'Pink scarf',c:0xf27aa8,need:'Tap 1,000 times',ok:()=>S.clicks>=1000},
+ {n:'Green scarf',c:0x3fae5a,need:'Have 100 helpers',ok:()=>totalOwned()>=100},
+ {n:'Gold scarf',c:0xffc83d,need:'Take a Big Nap',ok:()=>S.naps>=1},
+];
+const TOPS=[
+ {k:'none',n:'No topper',e:'➖',need:'Free',ok:()=>true},
+ {k:'mandarin',n:'Mandarin',e:'🍊',need:'Free',ok:()=>true},
+ {k:'flower',n:'Flower',e:'🌼',need:'Tap 500 times',ok:()=>S.clicks>=500},
+ {k:'leaf',n:'Leaf',e:'🍃',need:'Have 10 Mandarin Trees',ok:()=>(S.own.tree||0)>=10},
+ {k:'bow',n:'Bow',e:'🎀',need:'Have 25 Baby Capys',ok:()=>(S.own.baby||0)>=25},
+ {k:'crown',n:'Crown',e:'👑',need:'Earn 1B mandarins in total',ok:()=>S.lifetime>=1e9},
+];
+const HELPERS=[
+ {id:'baby',n:'Baby Capy',e:'🍼',base:15,cps:.1,d:'A tiny capybara who picks up fallen mandarins.'},
+ {id:'duck',n:'Duck Buddy',e:'🦆',base:100,cps:1,d:'Ducks love capybaras. They fetch mandarins from the pond.'},
+ {id:'tree',n:'Mandarin Tree',e:'🌳',base:1100,cps:8,d:'Grows juicy mandarins all day long.'},
+ {id:'spring',n:'Hot Spring',e:'♨️',base:12000,cps:47,d:'Warm water floats mandarins right to you.'},
+ {id:'cafe',n:'Capy Café',e:'☕',base:130000,cps:260,d:'Serves mandarin tea. Customers tip in mandarins.'},
+ {id:'bath',n:'Bath House',e:'🛁',base:1.4e6,cps:1400,d:'A fancy spa where capybaras relax and earn.'},
+ {id:'farm',n:'Mandarin Farm',e:'🚜',base:2e7,cps:7800,d:'Rows and rows of mandarin trees.'},
+ {id:'island',n:'Capy Island',e:'🏝️',base:3.3e8,cps:44000,d:'A whole island of chill capybaras.'},
+ {id:'rocket',n:'Capy Rocket',e:'🚀',base:5.1e9,cps:260000,d:'Fetches space mandarins from the moon.'},
+ {id:'galaxy',n:'Capy Galaxy',e:'🌌',base:7.5e10,cps:1.6e6,d:'Every star is a mandarin. Probably.'},
+];
+const TIERS=[{need:1,m:10,w:'Snacks'},{need:5,m:50,w:'Bubble Bath'},{need:25,m:500,w:'Spa Day'},{need:50,m:5e4,w:'Golden Grooming'},{need:100,m:5e6,w:'Legend Status'}];
+const UPS=[];
+[['Soft Paws',100],['Mandarin Basket',1000],['Golden Brush',2e4],['Spa Gloves',5e5],['Royal Comb',2e7],['Capy Crown Jewels',1e9],['Cosmic Paws',1e11]].forEach(([n,c],i)=>UPS.push({id:'c'+i,n,e:'🐾',cost:c,d:'Taps give twice as many mandarins.',vis:()=>S.lifetime>=c*.3||S.clicks>=(i+1)*40,kind:'click'}));
+[['Zen Touch',5e4,1],['Deep Zen',5e6,2],['Total Zen',5e8,3]].forEach(([n,c,p],i)=>UPS.push({id:'z'+i,n,e:'🧘',cost:c,d:`Each tap also gives ${p}% of your per-second.`,vis:()=>S.lifetime>=c*.3,kind:'zen',p:p/100}));
+HELPERS.forEach(h=>TIERS.forEach((t,i)=>UPS.push({id:h.id+'_'+i,n:h.n+' '+t.w,e:h.e,cost:h.base*t.m,d:`${h.n}s make twice as much. (needs ${t.need})`,vis:()=>(S.own[h.id]||0)>=t.need,kind:'helper',h:h.id})));
+UPS.push({id:'g0',n:'Lucky Peel',e:'✨',cost:77777,d:'Golden mandarins show up twice as often.',vis:()=>S.golds>=3,kind:'gold'});
+UPS.push({id:'g1',n:'Long Glow',e:'🌟',cost:777777,d:'Golden mandarin powers last twice as long.',vis:()=>S.golds>=7,kind:'gold'});
+const UPI={};UPS.forEach(u=>UPI[u.id]=u);
+
+const ACH=[];
+const A=(id,e,n,ok)=>ACH.push({id,e,n,ok});
+[[1,'First tap'],[100,'100 taps'],[1000,'1,000 taps'],[1e4,'10,000 taps'],[1e5,'100,000 taps']].forEach(([v,n],i)=>A('t'+i,'👆',n,()=>S.clicks>=v));
+[[100,'100'],[1e4,'10K'],[1e6,'1M'],[1e9,'1B'],[1e12,'1T'],[1e15,'1Qa']].forEach(([v,n],i)=>A('l'+i,'🍊',`Earn ${n} mandarins`,()=>S.lifetime>=v));
+[[10,'10'],[100,'100'],[1000,'1K'],[1e4,'10K'],[1e6,'1M']].forEach(([v,n],i)=>A('r'+i,'⚡',`${n} per second`,()=>cpsBase>=v));
+[[1,'First baby'],[50,'50 babies'],[100,'100 babies']].forEach(([v,n],i)=>A('b'+i,'🍼',n,()=>(S.own.baby||0)>=v));
+A('all','🏆','Own every helper',()=>HELPERS.every(h=>(S.own[h.id]||0)>0));
+[[1,'Golden catch'],[10,'10 golden catches'],[50,'50 golden catches']].forEach(([v,n],i)=>A('g'+i,'✨',n,()=>S.golds>=v));
+[[1,'First Big Nap'],[5,'5 Big Naps']].forEach(([v,n],i)=>A('n'+i,'💤',n,()=>S.naps>=v));
+
+/* ---------- state ---------- */
+const KEY='capyClickSave1';
+function fresh(){return{bank:0,earned:0,lifetime:0,clicks:0,golds:0,own:{},up:{},zen:0,naps:0,fur:0,scarf:1,top:'mandarin',ach:{},t:Date.now(),mute:false,started:Date.now()}}
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(fresh(),s)}catch(e){}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+let buffs={frenzy:0,tap:0};
+let cpsBase=0,cps=0;
+const totalOwned=()=>HELPERS.reduce((a,h)=>a+(S.own[h.id]||0),0);
+const achCount=()=>Object.keys(S.ach).length;
+function globalMult(){return(1+.05*S.zen)*(1+.01*achCount())}
+function helperMult(h){let m=1;for(let i=0;i<TIERS.length;i++)if(S.up[h.id+'_'+i])m*=2;return m}
+function helperCps(h){return h.cps*helperMult(h)*globalMult()}
+function recalc(){cpsBase=HELPERS.reduce((a,h)=>a+(S.own[h.id]||0)*helperCps(h),0);cps=cpsBase*(buffs.frenzy>0?7:1)}
+function clickVal(){let b=1;for(let i=0;i<7;i++)if(S.up['c'+i])b*=2;let z=0;for(let i=0;i<3;i++)if(S.up['z'+i])z+=UPI['z'+i].p;return(b*globalMult()+cps*z)*(buffs.tap>0?50:1)}
+function costOf(h,n=1){const o=S.own[h.id]||0;return Math.ceil(h.base*Math.pow(1.15,o)*(Math.pow(1.15,n)-1)/.15-1e-9)}
+const zenFor=l=>Math.floor(Math.sqrt(l/1e6));
+function earn(v){S.bank+=v;S.earned+=v;S.lifetime+=v}
+
+/* ---------- number format ---------- */
+const UN=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n,dec){if(!isFinite(n))return '∞';if(n<1000)return dec&&n<100&&n%1?n.toFixed(1):Math.floor(n).toLocaleString('en-US');const e=Math.floor(Math.log10(n)/3);if(e>UN.length)return n.toExponential(2);const v=n/Math.pow(10,e*3);return v.toFixed(v<10?2:v<100?1:0)+' '+UN[e-1]}
+
+/* ---------- sound ---------- */
+let AC=null;
+function snd(f1,f2,dur,type='sine',vol=.08){if(S.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const sPop=()=>snd(420+Math.random()*120,900,.09,'sine',.07);
+const sBuy=()=>{snd(600,1200,.08,'triangle',.06);setTimeout(()=>snd(900,1500,.08,'triangle',.05),60)};
+const sGold=()=>{[0,90,180,270].forEach((d,i)=>setTimeout(()=>snd(700+i*180,1400+i*200,.15,'triangle',.07),d))};
+function setMute(){$('mute').textContent=S.mute?'🔇':'🔊'}
+$('mute').onclick=e=>{e.stopPropagation();S.mute=!S.mute;setMute();save()};setMute();
+
+/* ---------- scene ---------- */
+const ground=mesh(new T.CircleGeometry(40,48),0x8fd16a,0,0,0);ground.rotation.x=-PI/2;ground.castShadow=false;
+for(let i=0;i<70;i++){const a=Math.random()*PI*2,r=rnd(4,22);const t=mesh(CONE,[0x6fbf4f,0x7fcc5a,0x5fae44][i%3],Math.cos(a)*r,.15,Math.sin(a)*r-4);t.scale.set(.08,.3,.08);t.castShadow=false}
+for(let i=0;i<18;i++){const a=Math.random()*PI*2,r=rnd(5,14);const f=mesh(SPH,[0xffffff,0xffe14a,0xff9ec0][i%3],Math.cos(a)*r,.12,Math.sin(a)*r-3);f.scale.setScalar(.1);f.castShadow=false}
+// hills
+for(const [x,z,s,c] of [[-14,-20,9,0x7cc35a],[2,-26,12,0x86cc63],[17,-19,8,0x7cc35a]]){const h=mesh(SPH,c,x,-s*.35,z);h.scale.set(s*1.4,s,s);h.castShadow=false}
+// hot spring
+const POND={x:-3.7,z:-.4,r:1.8};
+const water=mesh(new T.CircleGeometry(POND.r,32),new T.MeshLambertMaterial({color:0x6fd3e8}),POND.x,.04,POND.z);water.rotation.x=-PI/2;water.castShadow=false;
+for(let i=0;i<16;i++){const a=i/16*PI*2;const s=mesh(SPH,[0x9a948c,0xb5aea4,0x857f77][i%3],POND.x+Math.cos(a)*(POND.r+.15),.12,POND.z+Math.sin(a)*(POND.r+.15));s.scale.set(.34,.24,.3)}
+const steam=[];for(let i=0;i<7;i++){const m=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,depthWrite:false}));scene.add(m);steam.push({m,t:i/7})}
+
+/* ---------- capybara model ---------- */
+
+function addTopper(b,k){const hat=new T.Group();hat.position.set(0,2.44,.75);hat.scale.setScalar(2);
+  if(k==='flower'){for(let i=0;i<5;i++){const a=i/5*2*PI;mesh(SPH,0xffffff,Math.cos(a)*.09-.18,-.02,Math.sin(a)*.09,hat).scale.set(.065,.03,.065)}mesh(SPH,0xf2c230,-.18,0,0,hat).scale.set(.05,.03,.05)}
+  else if(k==='bow'){for(const s of[-1,1]){const q=mesh(SPH,0xff6f9f,s*.1-.2,-.02,0,hat);q.scale.set(.1,.07,.05)}mesh(SPH,0xe0457a,-.2,-.02,0,hat).scale.set(.04,.04,.04)}
+  else if(k==='leaf'){const l=mesh(SPH,0x3fae5a,-.15,.08,0,hat);l.scale.set(.06,.18,.02);l.rotation.z=.3}
+  else if(k==='crown'){const gold=new T.MeshStandardMaterial({color:0xffc83d,metalness:.6,roughness:.35});const r=mesh(CYL,gold,0,-.08,0,hat);r.scale.set(.2,.08,.2);
+    for(let i=0;i<5;i++){const a=i/5*2*PI;const p=mesh(CONE,gold,Math.cos(a)*.17,.03,Math.sin(a)*.17,hat);p.scale.set(.05,.14,.05);mesh(SPH,[0xe8473a,0x4aa3e8,0x3fae5a][i%3],Math.cos(a)*.17,.12,Math.sin(a)*.17,hat).scale.setScalar(.025)}}
+  b.add(hat);return hat}
+let main=null;
+function buildMain(){if(main)scene.remove(main.g);const F=FURS[S.fur]||FURS[0];const sc=(SCARVES[S.scarf]||SCARVES[0]).c;
+  main=CAPY.makeCapy({fur:F.c[0],dk:F.c[1],snt:F.c[2],shells:true,mandarin:S.top==='mandarin',scarf:sc});main.gun.visible=false;
+  if(S.top!=='mandarin'&&S.top!=='none')addTopper(main.b,S.top);main.g.scale.setScalar(1.3);main.g.position.set(.3,0,.4)}
+
+/* ---------- helpers you can see ---------- */
+const deco={baby:[],duck:[],tree:[],bld:{}};
+const TREEPOS=[[-5.5,-7],[-2,-9],[2,-9.5],[5.5,-8],[-8.5,-5.5],[8.8,-6]];
+function makeTree(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);const t=mesh(CYL,0x8a5a2b,0,.8,0,g);t.scale.set(.22,1.6,.22);
+  const f=mesh(SPH,0x4f9f3c,0,2.2,0,g);f.scale.set(1.3,1.1,1.3);const f2=mesh(SPH,0x5fb048,.5,2.6,.2,g);f2.scale.setScalar(.8);
+  for(let i=0;i<7;i++){const a=i/7*PI*2;mesh(SPH,0xff8a1a,Math.cos(a)*1.15,2.1+Math.sin(i*2.3)*.4,Math.sin(a)*1.15,g).scale.setScalar(.17)}
+  g.scale.setScalar(.001);return{g,grow:0}}
+function makeDuck(){const g=new T.Group();scene.add(g);const b=mesh(SPH,0xffe14a,0,.2,0,g);b.scale.set(.32,.24,.42);const h=mesh(SPH,0xffe14a,0,.48,.26,g);h.scale.setScalar(.19);
+  const bk=mesh(SPH,0xff8a1a,0,.45,.45,g);bk.scale.set(.09,.04,.1);for(const s of[-1,1])mesh(SPH,0x15100c,s*.09,.53,.4,g).scale.setScalar(.03);
+  const tl=mesh(SPH,0xffe14a,0,.3,-.38,g);tl.scale.set(.1,.08,.12);return{g,a:Math.random()*PI*2,r:rnd(.5,1.3),s:rnd(.25,.5)*(Math.random()<.5?-1:1)}}
+function makeBaby(){const F=FURS[Math.floor(Math.random()*5)].c;const m=CAPY.makeCapy({fur:F[0],dk:F[1],snt:F[2],shells:false,mandarin:Math.random()<.35});m.gun.visible=false;m.g.scale.setScalar(.001);
+  const p=babySpot();m.g.position.set(p[0],0,p[1]);return{m,tx:p[0],tz:p[1],wait:rnd(0,2),ph:Math.random()*9,grow:0}}
+function babySpot(){for(let k=0;k<30;k++){const x=rnd(-5.5,5.5),z=rnd(-4,3.8);if(Math.hypot(x-.3,z-.4)<2.2)continue;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+.5)continue;return[x,z]}return[4,2]}
+function makeHouse(x,z,wall,roof,sign){const g=new T.Group();g.position.set(x,0,z);scene.add(g);const w=mesh(BOX,wall,0,.9,0,g);w.scale.set(2.4,1.8,2);
+  const r=mesh(new T.ConeGeometry(1.9,1.2,4),roof,0,2.4,0,g);r.rotation.y=PI/4;mesh(BOX,0x8a5a2b,0,.55,1.01,g).scale.set(.6,1.1,.05);
+  for(const s of[-1,1])mesh(BOX,0xbfe8ff,s*.75,1.15,1.01,g).scale.set(.45,.45,.05);
+  if(sign){const c=document.createElement('canvas');c.width=128;c.height=128;const x2=c.getContext('2d');x2.font='96px serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(sign,64,70);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true}));sp.position.set(0,3.5,0);sp.scale.setScalar(1.1);g.add(sp)}
+  g.scale.setScalar(.001);return{g,grow:0}}
+const BLD={spring:[-7.2,-2.2,0xd9c2a0,0x9a948c,'♨️'],cafe:[-7.5,-8.5,0xfff0d6,0xf08a24,'☕'],bath:[7.4,-2.8,0xffffff,0x4aa3e8,'🛁'],farm:[11,-10,0xe8d0a8,0xd8322a,'🚜'],island:[-12,-12,0xfff8ec,0x3fae5a,'🏝️'],rocket:[0,-14,0xdde6ee,0xe8473a,'🚀'],galaxy:[12,-15,0x3a2a6a,0x9a6aff,'🌌']};
+function syncDeco(){
+  const want={baby:Math.min(S.own.baby||0,8),duck:Math.min(S.own.duck||0,5),tree:Math.min(S.own.tree||0,6)};
+  while(deco.baby.length<want.baby)deco.baby.push(makeBaby());
+  while(deco.baby.length>want.baby)scene.remove(deco.baby.pop().m.g);
+  while(deco.duck.length<want.duck){const d=makeDuck();deco.duck.push(d)}
+  while(deco.duck.length>want.duck)scene.remove(deco.duck.pop().g);
+  while(deco.tree.length<want.tree){const p=TREEPOS[deco.tree.length];deco.tree.push(makeTree(p[0],p[1]))}
+  while(deco.tree.length>want.tree)scene.remove(deco.tree.pop().g);
+  for(const k in BLD){const has=(S.own[k]||0)>0;if(has&&!deco.bld[k]){const b=BLD[k];deco.bld[k]=makeHouse(b[0],b[1],b[2],b[3],b[4]);deco.bld[k].g.rotation.y=Math.atan2(-b[0],12-b[1])}else if(!has&&deco.bld[k]){scene.remove(deco.bld[k].g);delete deco.bld[k]}}}
+
+/* ---------- mandarin burst particles ---------- */
+const PART=[];const pm=new T.MeshLambertMaterial({color:0xff8a1a});const pg=new T.SphereGeometry(.13,10,8);
+for(let i=0;i<36;i++){const m=new T.Mesh(pg,pm);m.visible=false;scene.add(m);PART.push({m,v:new T.Vector3(),t:0})}
+let pi=0;function burst(n){for(let k=0;k<n;k++){const p=PART[pi++%PART.length];p.m.visible=true;p.t=.9;p.m.position.set(main.g.position.x+rnd(-.4,.4),2.6,main.g.position.z+.8);p.v.set(rnd(-3,3),rnd(4,6.5),rnd(-.5,2.5));p.m.scale.setScalar(1)}}
+
+/* ---------- camera ---------- */
+const look=new T.Vector3(0,1.3,-1);
+let camT=0;
+function camUpdate(dt){camT+=dt;const narrow=cam.aspect<1.1;const d=narrow?11.5/Math.max(.75,cam.aspect):14;const a=Math.sin(camT*.12)*.12;
+  cam.position.set(Math.sin(a)*d,narrow?4.6:5.4,Math.cos(a)*d);look.set(0,narrow?1.9:1.3,-1);cam.lookAt(look)}
+
+/* ---------- tapping ---------- */
+let squash=0,blinkT=2,ptrX=0,lastTap=0;
+function pop(x,y,txt,big){const r=stage.getBoundingClientRect();const d=document.createElement('div');d.className='pop'+(big?' big':'');d.textContent=txt;d.style.left=(x-r.left-20+rnd(-14,14))+'px';d.style.top=(y-r.top-30)+'px';stage.appendChild(d);setTimeout(()=>d.remove(),1000);
+  const all=stage.querySelectorAll('.pop');if(all.length>30)all[0].remove()}
+function tap(x,y){const v=clickVal();earn(v);S.clicks++;squash=1;sPop();burst(buffs.tap>0?3:1);pop(x,y,'+'+fmt(v,1),buffs.tap>0);lastTap=performance.now();
+  if(S.clicks>=5)$('hint').style.display='none'}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.target.id==='gold')return;e.preventDefault();tap(e.clientX,e.clientY)});
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();ptrX=clamp(((e.clientX-r.left)/r.width-.5)*2,-1,1)});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();const r=stage.getBoundingClientRect();tap(r.left+r.width/2,r.top+r.height*.55)}});
+$('back').onclick=e=>{e.stopPropagation();save();try{window.parent.postMessage('capyWorldBack','*')}catch(_){}};
+if(window.parent===window)$('back').style.display='none';
+
+/* ---------- golden mandarin ---------- */
+const gold=$('gold');let goldNext=rnd(40,80),goldLife=0;
+function goldTick(dt){if(goldLife>0){goldLife-=dt;gold.style.opacity=Math.min(1,goldLife/2);if(goldLife<=0)gold.style.display='none';return}
+  goldNext-=dt*(S.up.g0?2:1);if(goldNext<=0){goldNext=rnd(50,110);goldLife=12;const r=stage.getBoundingClientRect();gold.style.left=rnd(30,Math.max(40,r.width-110))+'px';gold.style.top=rnd(120,Math.max(130,r.height-110))+'px';gold.style.display='block';gold.style.opacity=1}}
+gold.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();goldLife=0;gold.style.display='none';S.golds++;sGold();const len=S.up.g1?2:1;const roll=Math.random();let msg;
+  if(roll<.45){buffs.frenzy=40*len;msg='Mandarin Frenzy! Everything makes 7x for '+40*len+' s'}
+  else if(roll<.8){const v=Math.min(S.bank*.15,cpsBase*900)+13;earn(v);msg='Lucky! +'+fmt(v)+' mandarins';pop(e.clientX,e.clientY,'+'+fmt(v),true)}
+  else{buffs.tap=15*len;msg='Tap Frenzy! Taps give 50x for '+15*len+' s'}
+  recalc();toast('✨ '+msg);for(let i=0;i<4;i++)burst(4)});
+
+/* ---------- toast & modal ---------- */
+let toastT=0;function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function modal(html,btns){$('mcard').innerHTML=html;const box=document.createElement('div');for(const[b,fn,alt]of btns){const el=document.createElement('button');el.textContent=b;if(alt)el.className='alt';el.onclick=()=>{$('modal').classList.remove('on');fn&&fn()};box.appendChild(el)}$('mcard').appendChild(box);$('modal').classList.add('on')}
+
+/* ---------- shop panel ---------- */
+let tab='help',buyN=1,sig='';
+const list=$('list');
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));sig='';list.scrollTop=0;render()});
+document.querySelectorAll('#buyAmt button').forEach(b=>b.onclick=()=>{buyN=+b.dataset.n;document.querySelectorAll('#buyAmt button').forEach(x=>x.classList.toggle('on',x===b));sig='';render()});
+function visHelpers(){const out=[];for(let i=0;i<HELPERS.length;i++){const h=HELPERS[i];const seen=(S.own[h.id]||0)>0||S.lifetime>=h.base*.4||i===0||(S.own[HELPERS[i-1].id]||0)>0;out.push({h,seen});if(!seen)break}return out}
+function visUps(){return UPS.filter(u=>!S.up[u.id]&&u.vis()).sort((a,b)=>a.cost-b.cost)}
+function row(icon,name,desc,right,cls,data,own){return`<div class="row ${cls}" ${data}><div class="ic">${icon}</div><div class="mid"><div class="nm">${name}</div><div class="ds">${desc}</div>${right}</div>${own!=null?`<div class="own">${own}</div>`:''}</div>`}
+function render(){
+  $('buyAmt').style.display=tab==='help'?'flex':'none';
+  let s,h='';
+  if(tab==='help'){const v=visHelpers();s='h'+v.map(x=>x.h.id+x.seen+(S.own[x.h.id]||0)).join()+buyN+Math.floor(S.zen)+achCount()+Object.keys(S.up).length;
+    if(s!==sig){for(const{h:hp,seen}of v){if(!seen){h+=row('❔','???','Keep earning to find a new helper.','','lock','',null);continue}
+      const own=S.own[hp.id]||0;h+=row(hp.e,hp.n,`${hp.d}<br>Each makes ${fmt(helperCps(hp),1)}/s${own?` · all make ${fmt(helperCps(hp)*own,1)}/s`:''}`,`<div class="cost" data-cost="${costOf(hp,buyN)}">🍊 ${fmt(costOf(hp,buyN))}${buyN>1?' for '+buyN:''}</div>`,'',`data-buy="${hp.id}"`,own)}}}
+  else if(tab==='up'){const v=visUps();const got=UPS.filter(u=>S.up[u.id]);s='u'+v.map(u=>u.id).join()+got.length;
+    if(s!==sig){if(!v.length)h+='<div class="sec">Nothing new yet. Keep tapping and buying helpers!</div>';
+      for(const u of v)h+=row(u.e,u.n,u.d,`<div class="cost" data-cost="${u.cost}">🍊 ${fmt(u.cost)}</div>`,'',`data-up="${u.id}"`,null);
+      if(got.length){h+=`<div class="sec">Bought (${got.length})</div>`;for(const u of got)h+=row(u.e,u.n,u.d,'','done','',null)}}}
+  else if(tab==='look'){s='l'+S.fur+S.scarf+S.top+FURS.map(f=>+f.ok()).join('')+SCARVES.map(f=>+f.ok()).join('')+TOPS.map(f=>+f.ok()).join('');
+    if(s!==sig){const hx=c=>'#'+c.toString(16).padStart(6,'0');
+      h+='<div class="sec">Fur</div>';FURS.forEach((f,i)=>{const ok=f.ok();h+=row(`<span style="display:inline-block;width:32px;height:32px;border-radius:50%;background:${hx(f.c[0])};border:3px solid #2b1d12"></span>`,f.n,ok?(S.fur===i?'Wearing now':'Tap to wear'):'🔒 '+f.need,'',ok?(S.fur===i?'sel':''):'lock',ok?`data-fur="${i}"`:'',null)});
+      h+='<div class="sec">Scarf</div>';SCARVES.forEach((f,i)=>{const ok=f.ok();h+=row(f.c?`<span style="display:inline-block;width:36px;height:14px;border-radius:7px;background:${hx(f.c)};border:3px solid #2b1d12"></span>`:'➖',f.n,ok?(S.scarf===i?'Wearing now':'Tap to wear'):'🔒 '+f.need,'',ok?(S.scarf===i?'sel':''):'lock',ok?`data-scarf="${i}"`:'',null)});
+      h+='<div class="sec">Topper</div>';TOPS.forEach(f=>{const ok=f.ok();h+=row(f.e,f.n,ok?(S.top===f.k?'Wearing now':'Tap to wear'):'🔒 '+f.need,'',ok?(S.top===f.k?'sel':''):'lock',ok?`data-top="${f.k}"`:'',null)});
+      if(CAPY.HOLIDAY)h+='<div class="sec">🎉 Holiday hats show up by themselves on holidays!</div>'}}
+  else{const gain=zenFor(S.lifetime)-S.zen;s='n'+gain+S.zen+achCount()+Math.floor(S.clicks/50)+Math.floor(Math.log10(S.lifetime+1)*4);
+    if(s!==sig){const need=Math.pow(S.zen+1,2)*1e6;
+      h+=`<div class="nap"><div>💤 Big Nap</div><b>${S.zen} Zen</b> <span>(+${S.zen*5}% mandarins)</span><div style="font-size:13px;margin-top:6px">Your capybara takes a long nap. You start over with 0 mandarins and no helpers, but keep your Zen, looks and trophies. Every Zen gives +5% mandarins forever.</div>
+        <div style="margin-top:8px;font-weight:900">${gain>0?`Nap now for +${gain} Zen`:`Next Zen at ${fmt(need)} mandarins earned in total`}</div><button id="napBtn" ${gain>0?'':'disabled'}>😴 Take a Big Nap</button></div>`;
+      const st=[['Mandarins earned this nap',fmt(S.earned)],['Mandarins earned ever',fmt(S.lifetime)],['Taps',fmt(S.clicks)],['Each tap gives',fmt(clickVal(),1)],['Helpers',fmt(totalOwned())],['Golden mandarins caught',S.golds],['Big Naps',S.naps],['Trophy bonus','+'+achCount()+'%']];
+      h+='<div class="sec">Stats</div>'+st.map(([a,b])=>`<div class="stat"><span>${a}</span><span>${b}</span></div>`).join('');
+      h+=`<div class="sec">Trophies (${achCount()}/${ACH.length}) · each gives +1%</div><div>`+ACH.map(a=>`<span class="ach ${S.ach[a.id]?'got':''}" title="${a.n}">${a.e}</span>`).join('')+'</div>'}}
+  if(s!==sig){sig=s;list.innerHTML=h;const nb=$('napBtn');if(nb)nb.onclick=napAsk}
+  list.querySelectorAll('[data-cost]').forEach(el=>{const ok=S.bank>=+el.dataset.cost;el.classList.toggle('bad',!ok);el.closest('.row').classList.toggle('no',!ok)});
+  // red dot on Upgrades tab when one is affordable
+  const upTab=document.querySelector('#tabs [data-t="up"]');const can=visUps().some(u=>S.bank>=u.cost);if(can!==!!upTab.querySelector('.dot'))upTab.innerHTML='⭐ Upgrades'+(can?'<span class="dot"></span>':'');
+}
+list.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const d=r.dataset;
+  if(d.buy){const h=HELPERS.find(x=>x.id===d.buy),c=costOf(h,buyN);if(S.bank<c)return;S.bank-=c;S.own[h.id]=(S.own[h.id]||0)+buyN;sBuy();recalc();syncDeco();sig='';render()}
+  else if(d.up){const u=UPI[d.up];if(S.up[u.id]||S.bank<u.cost)return;S.bank-=u.cost;S.up[u.id]=1;sBuy();recalc();sig='';render();toast(u.e+' '+u.n+'!')}
+  else if(d.fur!=null){S.fur=+d.fur;buildMain();sig='';render();save()}
+  else if(d.scarf!=null){S.scarf=+d.scarf;buildMain();sig='';render();save()}
+  else if(d.top){S.top=d.top;buildMain();sig='';render();save()}});
+function napAsk(){const gain=zenFor(S.lifetime)-S.zen;if(gain<=0)return;modal(`<h2>😴 Big Nap?</h2>You'll start over with 0 mandarins and no helpers or upgrades.<br><br>You get <b>+${gain} Zen</b>, so everything makes <b>+${(S.zen+gain)*5}%</b> from now on.`,[['Nap!',doNap],['Not yet',null,true]])}
+function doNap(){const gain=zenFor(S.lifetime)-S.zen;if(gain<=0)return;S.zen+=gain;S.naps++;S.bank=0;S.earned=0;S.own={};S.up={};buffs={frenzy:0,tap:0};recalc();syncDeco();save();sig='';render();toast('💤 Your capybara wakes up refreshed! +'+gain+' Zen')}
+
+/* ---------- achievements ---------- */
+function checkAch(){let n=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;n++;toast('🏆 Trophy: '+a.n+' (+1% mandarins)')}if(n)recalc()}
+
+/* ---------- HUD ---------- */
+function hud(){$('bank').textContent=fmt(S.bank)+' 🍊';$('rate').textContent=fmt(cps,1)+' per second';
+  let b='';if(buffs.frenzy>0)b+=`<span>🍊 Frenzy x7 · ${Math.ceil(buffs.frenzy)}s</span>`;if(buffs.tap>0)b+=`<span>👆 Tap x50 · ${Math.ceil(buffs.tap)}s</span>`;if(S.zen)b+=`<span style="background:#cbb8ff">💤 +${S.zen*5}%</span>`;$('buffs').innerHTML=b}
+
+/* ---------- loop ---------- */
+let last=performance.now(),acc=0,saveT=0;
+function step(dt){// game time (dt may be large after the tab was hidden)
+  if(buffs.frenzy>0){buffs.frenzy-=dt;if(buffs.frenzy<=0){buffs.frenzy=0;recalc()}}if(buffs.tap>0)buffs.tap=Math.max(0,buffs.tap-dt);
+  earn(cps*dt);goldTick(Math.min(dt,1))}
+function anim(dt,t){
+  if(main){squash=Math.max(0,squash-dt*6);const s=Math.sin(squash*PI);main.b.scale.set(1+.1*s,1-.13*s,1+.1*s);
+    main.b.rotation.y=lerp(main.b.rotation.y,ptrX*.35,dt*4);main.b.position.y=Math.sin(t*2)*.03;
+    blinkT-=dt;const bl=blinkT<.12?.15:1;if(blinkT<0)blinkT=rnd(2,5);for(const e of main.eyes)e.scale.y=1.05*(squash>.5?.2:bl)}
+  for(const b of deco.baby){const g=b.m.g;b.grow=Math.min(1,b.grow+dt*2.5);g.scale.setScalar(.42*b.grow);const dx=b.tx-g.position.x,dz=b.tz-g.position.z,d=Math.hypot(dx,dz);
+    if(b.wait>0){b.wait-=dt;for(const l of b.m.legs)l.rotation.x*=.8;if(b.wait<=0){const p=babySpot();b.tx=p[0];b.tz=p[1]}}
+    else if(d<.1){b.wait=rnd(.8,3.5)}else{const sp=1.1*dt;g.position.x+=dx/d*Math.min(sp,d);g.position.z+=dz/d*Math.min(sp,d);
+      let ta=Math.atan2(dx,dz),da=ta-g.rotation.y;while(da>PI)da-=2*PI;while(da<-PI)da+=2*PI;g.rotation.y+=da*Math.min(1,dt*6);b.ph+=dt*12;b.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.ph+(i%2?PI:0))*.6);b.m.b.position.y=Math.abs(Math.sin(b.ph))*.08}}
+  for(const d of deco.duck){d.a+=d.s*dt;d.g.position.set(POND.x+Math.cos(d.a)*d.r,.02+Math.sin(t*3+d.r*5)*.03,POND.z+Math.sin(d.a)*d.r);d.g.rotation.y=-d.a+(d.s>0?0:PI);}
+  for(const x of deco.tree)if(x.grow<1){x.grow=Math.min(1,x.grow+dt*2);x.g.scale.setScalar(easeBack(x.grow))}
+  for(const k in deco.bld){const x=deco.bld[k];if(x.grow<1){x.grow=Math.min(1,x.grow+dt*2);x.g.scale.setScalar(easeBack(x.grow))}}
+  for(const s of steam){s.t+=dt*.25;if(s.t>1)s.t-=1;const a=s.t*PI*2+s.m.id;s.m.position.set(POND.x+Math.sin(a*1.7)*.8,.2+s.t*2.2,POND.z+Math.cos(a*1.3)*.6);s.m.scale.setScalar(.25+s.t*.35);s.m.material.opacity=.35*(1-s.t)}
+  for(const p of PART)if(p.t>0){p.t-=dt;p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.13){p.m.position.y=.13;p.v.y*=-.35;p.v.x*=.6;p.v.z*=.6}p.m.scale.setScalar(Math.min(1,p.t*3));if(p.t<=0)p.m.visible=false}
+  camUpdate(dt)}
+const easeBack=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+let uiT=0,achT=0;
+function frame(now){const raw=(now-last)/1000;last=now;const dt=Math.min(Math.max(raw,0),3600);
+  step(dt);anim(Math.min(dt,.05),now/1000);
+  uiT-=dt;if(uiT<=0){uiT=.2;hud();render()}achT-=dt;if(achT<=0){achT=1;checkAch()}
+  saveT-=dt;if(saveT<=0){saveT=5;save()}
+  if(!paused)ren.render(scene,cam);requestAnimationFrame(frame)}
+let paused=false;
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- start ---------- */
+buildMain();recalc();
+// earnings while away (half speed, at most 2 hours)
+{const away=Math.min((Date.now()-S.t)/1000,7200);if(S.lifetime>0&&away>60&&cpsBase>0){const v=cpsBase*away*.5;earn(v);setTimeout(()=>modal(`<h2>Welcome back! 🍊</h2>Your helpers kept working while you were away.<br><br><b style="font-size:22px">+${fmt(v)} mandarins</b>`,[['Yay!',null]]),300)}}
+if(S.clicks>=5)$('hint').style.display='none';
+syncDeco();for(const x of deco.tree)x.grow=.999;for(const k in deco.bld)deco.bld[k].grow=.999;
+resize();camUpdate(0);hud();render();requestAnimationFrame(t=>{last=t;frame(t)});
+// test hook
+window.__cc={get S(){return S},recalc,syncDeco,render,tap,step,doNap,get cps(){return cps},spawnGold:()=>{goldNext=0},set paused(v){paused=v}};
+</script>
+</body>
+</html>
