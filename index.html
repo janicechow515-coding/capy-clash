@@ -1458,13 +1458,41 @@ function upRag(n,dt,spd,cvx,cvz){const r=n.rag,m=n.m,L=m.legs;r.t+=dt;r.cd-=dt;r
   L.forEach((l,i)=>{const s=i%2?1:-1;if(!r.gnd){l.rotation.x=Math.sin(r.ph+i*1.7)*1.1;l.rotation.z=Math.cos(r.ph*1.3+i)*.6}else{l.rotation.x+=((s*.5+Math.sin(r.ph+i)*.06)-l.rotation.x)*Math.min(1,dt*6);l.rotation.z+=(s*.35-l.rotation.z)*Math.min(1,dt*6)}});
   if(r.gnd&&r.t>.3){r.st-=dt;if(r.st<=0&&m.g.visible&&Math.hypot(me.x-n.x,me.z-n.z)<30){r.st=.45;const h=m.g.localToWorld(new R.Vector3(0,1.6,.75));puff(h.x,h.y+.6,h.z,0xffd34d,1,.13,1,.6)}}
   if(r.gnd&&r.t>3.2&&Math.hypot(r.vx,r.vz)<.6){r.up=1e-4;r.rx=m.g.rotation.x;r.rz=m.g.rotation.z}}
+
+// Car crash physics (town driving): the car has momentum, so it speeds up and coasts. Hitting a wall or another car at speed bounces you off, shakes the camera, throws sparks, spins the car, dents it and starts it smoking. Big hits flip the car. Parked and NPC cars get shoved and spin out. Tap 🚗 Car to get a fixed car.
+function carState(){return me.cv||(me.cv={x:0,z:0,yaw:0,wy:0,roll:0,wr:0,stun:0,dmg:0,smk:0,cd:0})}
+function carDrive(vx,vz,dt){const c=carState();c.cd-=dt;const lim=c.dmg>=100?.45:c.dmg>=60?.75:1;vx*=lim;vz*=lim;
+  if(c.stun>0){c.stun-=dt;const f=Math.max(0,1-dt*1.2);c.x*=f;c.z*=f}else{const acc=Math.hypot(vx,vz)>Math.hypot(c.x,c.z)?1.6:2.6;c.x+=(vx-c.x)*Math.min(1,dt*acc);c.z+=(vz-c.z)*Math.min(1,dt*acc)}
+  // spin and flips settle back down
+  c.yaw+=c.wy*dt;c.wy*=Math.max(0,1-dt*2.2);c.yaw*=Math.max(0,1-dt*(c.stun>0?.6:2.5));c.roll+=c.wr*dt;if(Math.abs(c.wr)>.1&&!me.grounded){}else{c.wr*=Math.max(0,1-dt*5);const t=Math.round(c.roll/(2*PI))*2*PI;c.roll+=(t-c.roll)*Math.min(1,dt*4)}
+  const car=me.m.car;if(car){car.rotation.y=c.yaw;car.rotation.z=c.roll;car.position.y=Math.abs(Math.sin(c.roll))*.9}
+  if(c.dmg>=35&&(c.smk-=dt)<=0){c.smk=c.dmg>=80?.08:.25;puff(me.x+Math.sin(me.a)*1.6,me.y+1.3,me.z+Math.cos(me.a)*1.6,c.dmg>=80?0x3a3a3a:0x9a9a9a,1,.35,1.2,1)}
+  return[c.x,c.z]}
+function carDent(car,amt){if(!car)return;const ms=car.children.filter(o=>o.isMesh);for(let i=0;i<Math.min(4,1+amt/6);i++){const o=ms[Math.floor(Math.random()*ms.length)];if(!o)continue;if(!o.userData.r0)o.userData.r0=o.rotation.clone();o.rotation.x+=(Math.random()-.5)*.012*amt;o.rotation.z+=(Math.random()-.5)*.012*amt;o.position.y-=Math.random()*.004*amt}}
+function carCrashCheck(vx,vz,ax,az,dt){const c=carState(),sp=Math.hypot(vx,vz),lx=vx-ax,lz=vz-az,lost=Math.hypot(lx,lz);
+  // shove any car we're touching
+  let other=null;for(const o of[...npcCars,...cars]){if(o===me.drive||!o.g.visible)continue;const p=o.g.position,d=Math.hypot(p.x-me.x,p.z-me.z);if(d<3.6){other=o;break}}
+  if(c.cd>0||sp<4.5||(lost<3.5&&!other))return;if(!other&&lost<3.5)return;
+  let nx=-lx/(lost||1),nz=-lz/(lost||1);if(other){const p=other.g.position,d=Math.hypot(me.x-p.x,me.z-p.z)||1;nx=(me.x-p.x)/d;nz=(me.z-p.z)/d}
+  const vn=c.x*nx+c.z*nz;if(vn>-1)return;const imp=-vn;c.cd=.35;
+  // bounce: reflect along the hit normal, lose some speed, spin
+  c.x-=1.35*vn*nx;c.z-=1.35*vn*nz;c.x*=.6;c.z*=.6;c.stun=Math.min(1.4,imp*.08);c.wy+=(Math.random()<.5?-1:1)*imp*.35;c.dmg=Math.min(100,c.dmg+imp*2.2);
+  if(imp>13&&Math.random()<.7){me.vy=5+imp*.25;c.wr+=(Math.random()<.5?-1:1)*(8+imp*.4);toast('WHOA! You flipped your car!',1500)}
+  shake=Math.min(1.2,.15+imp*.05);const hx=me.x-nx*1.8,hz=me.z-nz*1.8;puff(hx,me.y+.8,hz,0xffc83d,Math.min(14,4+imp|0),.12,6,.35);puff(hx,me.y+.8,hz,0xff7a1a,5,.1,5,.3);puff(hx,me.y+.6,hz,0xb0b0b0,4,.35,2,.8);
+  snd(90,.25,'sawtooth',Math.min(.16,.05+imp*.008),50);if(typeof boom==='function'&&imp>9)boom(.25,.4);setTimeout(()=>snd(1400,.06,'square',.03,900),40);
+  carDent(me.m.car,imp);if(c.dmg>=100&&!c.wreck){c.wreck=1;toast('Your car is wrecked! Tap 🚗 Car for a fixed one.',2500)}else if(imp>8&&!other)toast(['CRASH!','Ouch! That will leave a dent.','Bonk!'][Math.floor(Math.random()*3)],900);
+  if(other){const k=imp*.9;other.kx=(other.kx||0)-nx*k;other.kz=(other.kz||0)-nz*k;other.kw=(other.kw||0)+(Math.random()<.5?-1:1)*imp*.3;other.stun=2+imp*.08;carDent(other.g,imp*.8);if(other.name&&Math.hypot(me.x-other.g.position.x,me.z-other.g.position.z)<14)setTimeout(()=>toast(`${other.name}: HEY! My car!!`,1600),200)}}
+// shoved cars slide, spin and stop
+function upCarKnock(dt){for(const o of[...npcCars,...cars]){if(!o.kx&&!o.kz&&!o.kw)continue;const p=o.g.position;const f=Math.max(0,1-dt*2.2);p.x+=o.kx*dt;p.z+=o.kz*dt;o.g.rotation.y+=o.kw*dt;o.kx*=f;o.kz*=f;o.kw*=Math.max(0,1-dt*2.5);
+  p.x=clamp(p.x,-TNW+2,TNW-2);p.z=clamp(p.z,TNZ-TND+2,TNZ+TNS-2);if(o.P){o.x=p.x;o.z=p.z;o.a=o.g.rotation.y}if(Math.hypot(o.kx,o.kz)<.05&&Math.abs(o.kw)<.05){o.kx=o.kz=o.kw=0}carBox(o)}}
+function carRepair(){const c=carState();c.dmg=0;c.wreck=0;c.smk=0;c.yaw=c.roll=c.wy=c.wr=0;const k=me.m.carK;if(k!=null&&k>=0){me.m.carK=-2;setDriveMesh(me.m,k)}for(const o of cars)for(const m of o.g.children)if(m.userData.r0){m.rotation.copy(m.userData.r0);m.userData.r0=null}}
 // NPC drivers: capybaras driving cars around the road loops, stopping for you
 const npcCars=[];
 function carLoop(pts,col,fi,name,start){const g=new R.Group();scene.add(g);g.add(carMesh(col));const f=NPCFUR[fi%NPCFUR.length];const cp=makeCapy({fur:f[0],dk:f[1],snt:f[2],mandarin:fi%2===0});cp.gun.visible=false;scene.remove(cp.g);cp.g.position.set(0,.35,-.3);cp.g.scale.setScalar(.72);g.add(cp.g);
   const P=pts.map(([x,z])=>[x,TNZ+z]),i0=start%P.length,i1=(i0+1)%P.length,t=.4;const c={g,cp,sb:solid(0,0,0,0,1.8),P,i:i1,x:P[i0][0]+(P[i1][0]-P[i0][0])*t,z:P[i0][1]+(P[i1][1]-P[i0][1])*t,a:Math.atan2(P[i1][0]-P[i0][0],P[i1][1]-P[i0][1]),sp:0,name,beep:0,wait:0};g.position.set(c.x,0,c.z);g.rotation.y=c.a;carBox(c);npcCars.push(c)}
 [[[[-52,0],[52,0],[52,74],[-52,74]],0xff7a1a,'Zoom'],[[[0,0],[130,0],[130,118],[0,118]],0x3fd0ff,'Dash'],[[[-130,0],[0,0],[0,118],[-130,118]],0x7ee07e,'Pip'],[[[52,0],[52,118],[130,118],[130,0]],0xff5da2,'Turbo'],[[[-130,0],[-130,118],[-52,118],[-52,0]],0xffc83d,'Scooter'],[[[-52,-24.5],[52,-24.5],[52,0],[-52,0]],0x9a6aff,'Lulu'],[[[130,118],[130,0],[0,0],[0,74],[130,74]],0xffffff,'Bubbles'],[[[-130,74],[-52,74],[-52,118],[-130,118]],0xd8322a,'Rocket'],[[[0,118],[130,118],[130,162],[0,162]],0x2b6fd1,'Mango'],[[[-130,162],[0,162],[0,118],[-130,118]],0x3f9a45,'Kiwi']]
   .forEach(([pts,col,name],k)=>carLoop(pts,col,k,name,k%pts.length));
-function upNpcCars(dt){for(const c of npcCars){const A=c.P[(c.i+c.P.length-1)%c.P.length],B=c.P[c.i];let dx=B[0]-A[0],dz=B[1]-A[1];const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;const tx=B[0]-dz*2,tz=B[1]+dx*2;
+function upNpcCars(dt){upCarKnock(dt);for(const c of npcCars){if(c.stun>0){c.stun-=dt;c.sp=0;continue}const A=c.P[(c.i+c.P.length-1)%c.P.length],B=c.P[c.i];let dx=B[0]-A[0],dz=B[1]-A[1];const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;const tx=B[0]-dz*2,tz=B[1]+dx*2;
     const fx=Math.sin(c.a),fz=Math.cos(c.a);let block=false;
     {const rx=me.x-c.x,rz=me.z-c.z,f=rx*fx+rz*fz,sd=Math.abs(rx*fz-rz*fx);if(f>-1&&f<7.5&&sd<2.2&&Math.abs(me.y-c.g.position.y)<2.5)block='me'}
     if(!block)for(const o of npcCars){if(o===c)continue;const rx=o.x-c.x,rz=o.z-c.z,f=rx*fx+rz*fz,sd=Math.abs(rx*fz-rz*fx);if(f>0&&f<7&&sd<2&&(Math.sin(o.a)*fx+Math.cos(o.a)*fz)>.3){block='car';break}}
@@ -1633,7 +1661,7 @@ function townAction(){if(townLatch)return;townLatch=true;
   if(townSpotAction())return;
   if(me.drive){const c=me.drive;me.drive=null;setDriveMesh(me.m,-1);c.g.position.set(me.x,me.y,me.z);c.g.rotation.y=me.a;c.g.visible=true;c.sb.on=true;carBox(c);{const ca=Math.cos(me.a),sa=Math.sin(me.a),cx=me.x,cz=me.z;for(const [dx,dz] of[[ca*2.6,-sa*2.6],[-ca*2.6,sa*2.6],[-Math.sin(me.a)*3.4,-Math.cos(me.a)*3.4],[sa*3.4,ca*3.4],[ca*4,-sa*4],[-ca*4,sa*4]]){const x=cx+dx,z=cz+dz;if(Math.abs(x)>TNW-1||z<TNZ-TND+1||z>TNZ+TNS-1)continue;if(!boxes.some(b=>b.on&&b.y1>me.y+.5&&b.y0<me.y+2&&x>b.x0-.8&&x<b.x1+.8&&z>b.z0-.8&&z<b.z1+.8)){me.x=x;me.z=z;break}}}snd(300,.15,'triangle',.08);return}
   let best=null,bd=3.6;for(const c of cars)if(c.g.visible){const d=Math.hypot(me.x-c.g.position.x,me.z-c.g.position.z);if(d<bd){bd=d;best=c}}
-  if(best){me.drive=best;best.g.visible=false;best.sb.on=false;me.x=best.g.position.x;me.z=best.g.position.z;me.a=yaw=best.g.rotation.y;setDriveMesh(me.m,best.ci);toast('Vroom! Drive with WASD or the stick. Tap Fire to hop out.',2200);snd(120,.4,'sawtooth',.06,220);return}
+  if(best){me.cv=null;me.drive=best;best.g.visible=false;best.sb.on=false;me.x=best.g.position.x;me.z=best.g.position.z;me.a=yaw=best.g.rotation.y;setDriveMesh(me.m,best.ci);toast('Vroom! Drive with WASD or the stick. Tap Fire to hop out.',2200);snd(120,.4,'sawtooth',.06,220);return}
   snd(500,.06,'triangle',.05);toast('Walk up to a car and tap Fire to drive it',1200)}
 function upTown(dt){const t=inTown();if(!t&&hCardI>=0)hCard(null);if(t)me.m.gun.visible=false;else if(me.drive){const c=me.drive;me.drive=null;setDriveMesh(me.m,-1);c.g.visible=true;c.sb.on=true}
   if(!firing&&!kb.Enter)townLatch=false;
@@ -1963,11 +1991,11 @@ function upBot(f,dt){const D=DIFF[save.diff];
 function floorAt(x,z,y,r){let h=0;for(const b of boxes){if(!b.on)continue;if(x>b.x0-r*.5&&x<b.x1+r*.5&&z>b.z0-r*.5&&z<b.z1+r*.5&&y>=b.y1-.45&&b.y1>h)h=b.y1}
   for(const hl of hills){const d=Math.hypot(x-hl.x,z-hl.z);if(d<hl.r){const hh=hillH(hl,d);if(hh>h)h=hh}}
   for(const rp of ramps)if(x>rp.x0&&x<rp.x1&&z>rp.z0&&z<rp.z1){const t=(rp.botZ-z)/(rp.botZ-rp.topZ);const rh=t*rp.top;if(y>=rh-.6&&rh>h)h=rh}return h}
-function moveF(f,vx,vz,dt){f.x+=vx*dt;f.z+=vz*dt;f.mv=Math.hypot(vx,vz);const r=.72;
+function moveF(f,vx,vz,dt){const dv=f===me&&f.drive?carDrive(vx,vz,dt):null;if(dv){vx=dv[0];vz=dv[1]}const x0=f.x,z0=f.z;f.x+=vx*dt;f.z+=vz*dt;f.mv=Math.hypot(vx,vz);const r=dv?1.45:.72;
   for(const b of boxes){if(!b.on)continue;if(f.y>=b.y1-.45||f.y+2<b.y0)continue;const cx=clamp(f.x,b.x0,b.x1),cz=clamp(f.z,b.z0,b.z1);const dx=f.x-cx,dz=f.z-cz,d2=dx*dx+dz*dz;
     if(d2<r*r){if(d2>1e-8){const d=Math.sqrt(d2);f.x+=dx/d*(r-d);f.z+=dz/d*(r-d)}else{const l=f.x-b.x0,rr=b.x1-f.x,t=f.z-b.z0,bt=b.z1-f.z,m=Math.min(l,rr,t,bt);if(m===l)f.x=b.x0-r;else if(m===rr)f.x=b.x1+r;else if(m===t)f.z=b.z0-r;else f.z=b.z1+r}}}
   if(f.area==='lobby'){if(f.z>FZ-FR-12){const dx=f.x,dz=f.z-FZ,d=Math.hypot(dx,dz);if(d>FR){f.x=dx/d*FR;f.z=FZ+dz/d*FR}}else if(f.z>MZ+MD+5){f.x=clamp(f.x,-TNW+.8,TNW-.8);f.z=clamp(f.z,TNZ-TND+.8,TNZ+TNS-.8)}else if(f.z>LZ+LD+5){f.x=clamp(f.x,-MW+.8,MW-.8);f.z=clamp(f.z,MZ-MD+.8,MZ+MD-.8)}else{f.x=clamp(f.x,-LW+.8,LW-.8);f.z=clamp(f.z,LZ-LD+.8,LZ+LD-.8)}}else{f.x=clamp(f.x,MB[0]+.8,MB[2]-.8);f.z=clamp(f.z,MB[1]+.8,MB[3]-.8)}
-  const fl=floorAt(f.x,f.z,f.y,r);f.vy-=24*dt;f.y+=f.vy*dt;if(f.y<=fl){if(f.vy<-9&&f===me)snd(160,.08,'sine',.08);f.y=fl;f.vy=0}f.grounded=f.y<=fl+.01}
+  const fl=floorAt(f.x,f.z,f.y,r);f.vy-=24*dt;f.y+=f.vy*dt;if(f.y<=fl){if(f.vy<-9&&f===me)snd(160,.08,'sine',.08);f.y=fl;f.vy=0}f.grounded=f.y<=fl+.01;if(dv)carCrashCheck(vx,vz,(f.x-x0)/dt,(f.z-z0)/dt,dt)}
 const _alt={};function altTex(k){if(_alt[k])return _alt[k];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle=k===2?'#d8322a':'#ffc83d';x.strokeStyle='#2b1d12';x.lineWidth=8;x.beginPath();x.arc(48,48,40,0,PI*2);x.fill();x.stroke();
   x.fillStyle=k===2?'#fff8ec':'#2b1d12';x.font='900 64px Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(k===2?'!':'?',48,52);const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;return _alt[k]=t}
 function alertIcon(f){const ic=f.puppet?(f.alertIc|0):(f.alarmT>0?2:(!f.target&&((f.sus||0)>.05||f.searchT>0))?1:0);f.ic=ic;if(!f.icS){if(!ic)return;f.icS=new R.Sprite(new R.SpriteMaterial({depthTest:false,transparent:true}));f.icS.scale.set(.8,.8,1);f.icS.position.y=4.2;f.icS.renderOrder=6;f.m.g.add(f.icS)}
@@ -2175,7 +2203,7 @@ function rpToggle(on,sec){sec=sec||rpSec||'job';const o=on===undefined?(rpp.styl
 function rpDo(a,v){snd(700,.06,'triangle',.07);
   if(a==='job'){me.jobSel=v||'';dressJob(me.m,me.jobSel);toast(v?`You're a ${JOBS.find(j=>j[0]===v)[1]} now!`:'You are a citizen',1300)}
   else if(a==='it'){me.item=v||'';holdItem(me.m,me.item)}
-  else if(a==='car'){if(me.drive){toast('You are already driving!',1200)}else{let best=null,bd=1e9;for(const c of cars){const d=Math.hypot(c.g.position.x-me.x,c.g.position.z-me.z);if(c.g.visible&&d<bd){bd=d;best=c}}
+  else if(a==='car'){if(me.drive){carRepair();toast('🔧 Good as new! Your car is fixed.',1500)}else{let best=null,bd=1e9;for(const c of cars){const d=Math.hypot(c.g.position.x-me.x,c.g.position.z-me.z);if(c.g.visible&&d<bd){bd=d;best=c}}
     if(best){const ca=Math.cos(me.a),sa=Math.sin(me.a);best.g.position.set(me.x+ca*3,groundH(me.x+ca*3,me.z-sa*3),me.z-sa*3);best.g.rotation.y=me.a;carBox(best);puff(best.g.position.x,1,best.g.position.z,0xffffff,14,.3,3,.6);toast('Your car is here! Tap Fire next to it to drive.',1800)}}}
   else if(a[0]==='d'&&a!=='dummy'){decoDo(a,v)}
   else if(a==='harea'){hHomes.area=v}
