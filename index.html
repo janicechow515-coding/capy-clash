@@ -974,7 +974,7 @@ function upMine(dt){const inm=inMine();{const ax=inm||inForest();if(me.m.pick||a
   else if(inm&&!ride.on&&Math.abs(me.x)<1.4&&me.z<MZ-MD+1.1){me.x=MDOOR.x;me.z=MDOOR.z-3;me.a=yaw=PI;puff(me.x,1,me.z,0xffc83d,12,.3,4,.6);snd(600,.4,'sine',.1,300)}}
 
 // ---------- Capy Town: our own roleplay town (houses to claim, cars to drive, job hats) ----------
-const TNZ=LZ+215,TNW=160,TND=52,TNS=184,FZ=TNZ+TNS+160,FR=58,AX1=300,RWX=266,FLYTOP=78,hills=[],TDOOR={x:15,z:LZ+LD-.6};
+const TNZ=LZ+215,TNW=160,TND=52,TNS=300,FZ=TNZ+TNS+160,FR=58,AX1=300,RWX=266,FLYTOP=78,hills=[],TDOOR={x:15,z:LZ+LD-.6};
 const inTown=()=>area==='lobby'&&me&&(me.sky||me.z>MZ+MD+5&&me.z<FZ-FR-12),inForest=()=>area==='lobby'&&me&&!me.sky&&me.z>FZ-FR-12;
 {const g=mesh(new R.PlaneGeometry(TNW*2+40,TND+TNS+40),new R.MeshStandardMaterial({map:canvasTex('#7cc461',['#6ab552','#8fd070','#74bd5a'],160,30,20),roughness:1}),0,.02,TNZ+(TNS-TND)/2,scene,false);g.rotation.x=-PI/2;g.receiveShadow=true;
   const asph=new R.MeshStandardMaterial({color:lin(0x4a4d55),roughness:.95});
@@ -1023,7 +1023,7 @@ function grassTex(base,dark){return rTex('gr'+base,(g,S)=>{g.fillStyle=base;g.fi
   for(let i=0;i<7000;i++){const x=Math.random()*S,y=Math.random()*S,h=3+Math.random()*6,l=Math.random();g.strokeStyle=dark?`rgba(${40+l*40|0},${90+l*60|0},${30+l*30|0},.8)`:`rgba(${80+l*70|0},${150+l*70|0},${50+l*40|0},.8)`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*3,y-h);g.stroke()}
   for(let i=0;i<60;i++){g.fillStyle=['#ffffff','#ffe066','#ff9fb6'][i%3];g.globalAlpha=dark?.25:.6;g.fillRect(Math.random()*S,Math.random()*S,2,2)}g.globalAlpha=1},512)}
 // Street trees: maples and lindens planted in a row along both sides of every road, like a real neighbourhood street, kept out of driveways, doors and corners. Trunks are solid.
-function streetTrees(){const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(31337),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162],P=[];
+function streetTrees(){const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(31337),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162,208,254],P=[];
   const ok=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-3||lz<-TND+3||lz>TNS-3)return false;for(const r of RX)if(Math.abs(x-r)<6.9)return false;for(const r of RZ)if(Math.abs(lz-r)<6.9)return false;if(Math.hypot(x,lz)<16)return false;
     for(const r of RX)for(const q of RZ)if(Math.abs(x-r)<11&&Math.abs(lz-q)<11)return false;
     for(const b of boxes)if(b.on&&x>b.x0-1.3&&x<b.x1+1.3&&z>b.z0-1.3&&z<b.z1+1.3)return false;
@@ -1049,7 +1049,7 @@ function realTown(){const asT=asphaltTex(),coT=concreteTex(),side=M(0xd9d4c8);co
   {const t=grassTex('#6fbf55',false).clone();t.needsUpdate=true;t.repeat.set(30,4);hillMat.map=t;hillMat.needsUpdate=true}
   try{streetTrees()}catch(e){console.warn('streetTrees',e)}
   // scatter: one instanced mesh each, kept off roads, sidewalks and solid things
-  const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(777),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162],free=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-2||lz<-TND+2||lz>TNS-2)return false;for(const r of RX)if(Math.abs(x-r)<6.5)return false;for(const r of RZ)if(Math.abs(lz-r)<6.5)return false;if(Math.hypot(x,lz)<14)return false;for(const b of boxes)if(b.on&&x>b.x0-1&&x<b.x1+1&&z>b.z0-1&&z<b.z1+1)return false;for(const h of houses)if(Math.abs(x-h.x)<8&&Math.abs(z-h.z)<8)return false;return true};
+  const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(777),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162,208,254],free=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-2||lz<-TND+2||lz>TNS-2)return false;for(const r of RX)if(Math.abs(x-r)<6.5)return false;for(const r of RZ)if(Math.abs(lz-r)<6.5)return false;if(Math.hypot(x,lz)<14)return false;for(const b of boxes)if(b.on&&x>b.x0-1&&x<b.x1+1&&z>b.z0-1&&z<b.z1+1)return false;for(const h of houses)if(Math.abs(x-h.x)<8&&Math.abs(z-h.z)<8)return false;return true};
   const dummy=new R.Object3D(),put=(geo,mat,n,fn)=>{const im=new R.InstancedMesh(geo,mat,n);let k=0;for(let t=0;t<n*6&&k<n;t++){const x=-TNW+rnd()*TNW*2,z=TNZ-TND+rnd()*(TND+TNS);if(!free(x,z))continue;fn(dummy,x,z,k,im);dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix)}im.count=k;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);return im};
   const tuft=new R.ConeGeometry(.12,.45,4,1,true);tuft.translate(0,.22,0);
   if(0)put(tuft,new R.MeshStandardMaterial({color:lin(0x5aa845),roughness:1,side:R.DoubleSide}),3500,(d,x,z)=>{d.position.set(x,groundH(x,z),z);d.rotation.set((rnd()-.5)*.4,rnd()*6,(rnd()-.5)*.4);d.scale.set(.8+rnd()*.8,.6+rnd()*1,.8+rnd()*.8)});
@@ -1059,7 +1059,7 @@ function realTown(){const asT=asphaltTex(),coT=concreteTex(),side=M(0xd9d4c8);co
 
 // 3D grass: a field of swaying blade clumps on every lawn near you. A 1 m lawn map (no roads, sidewalks, buildings, houses or lots) says where grass grows; the clumps are re-laid as you move.
 const GR={on:false,cx:1e9,cz:1e9,T:{value:0}};
-function grassInit(){const X0=-TNW,Z0=TNZ-TND,NX=TNW*2|0,NZ=(TND+TNS)|0,m=new Uint8Array(NX*NZ),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162];
+function grassInit(){const X0=-TNW,Z0=TNZ-TND,NX=TNW*2|0,NZ=(TND+TNS)|0,m=new Uint8Array(NX*NZ),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162,208,254];
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+i+.5,lz=j+.5-TND;let ok=Math.abs(x)<TNW-1&&lz>-TND+1&&lz<TNS-1&&Math.hypot(x,lz)>12;if(ok)for(const r of RX)if(Math.abs(x-r)<6.3){ok=false;break}if(ok)for(const r of RZ)if(Math.abs(lz-r)<6.3){ok=false;break}m[j*NX+i]=ok?1:0}
   const z0=TNZ-TND,cut=(x0,z0_,x1,z1)=>{for(let j=Math.max(0,Math.floor(z0_-z0));j<Math.min(NZ,Math.ceil(z1-z0));j++)for(let i=Math.max(0,Math.floor(x0-X0));i<Math.min(NX,Math.ceil(x1-X0));i++)m[j*NX+i]=0};
   scene.traverse(o=>{if(!o.isMesh||o.parent!==scene||!o.geometry||o.geometry.type!=='PlaneGeometry'||Math.abs(o.rotation.x+PI/2)>.01||o.position.y>.4)return;const pr=o.geometry.parameters;if(pr.width>=200)return;const sw=Math.abs(Math.sin(o.rotation.z))>.5,hw=(sw?pr.height:pr.width)/2+.3,hd=(sw?pr.width:pr.height)/2+.3;cut(o.position.x-hw,o.position.z-hd,o.position.x+hw,o.position.z+hd)});
@@ -1919,12 +1919,53 @@ function carCrashCheck(vx,vz,ax,az,dt){const c=carState(),sp=Math.hypot(vx,vz),l
 function upCarKnock(dt){for(const o of[...npcCars,...cars]){if(!o.kx&&!o.kz&&!o.kw)continue;const p=o.g.position;const f=Math.max(0,1-dt*2.2);p.x+=o.kx*dt;p.z+=o.kz*dt;o.g.rotation.y+=o.kw*dt;o.kx*=f;o.kz*=f;o.kw*=Math.max(0,1-dt*2.5);
   p.x=clamp(p.x,-TNW+2,AX1-2);p.z=clamp(p.z,TNZ-TND+2,TNZ+TNS-2);if(o.P){o.x=p.x;o.z=p.z;o.a=o.g.rotation.y}if(Math.hypot(o.kx,o.kz)<.05&&Math.abs(o.kw)<.05){o.kx=o.kz=o.kw=0}carBox(o)}}
 function carRepair(){const c=carState();c.dmg=0;c.wreck=0;c.smk=0;c.yaw=c.roll=c.wy=c.wr=0;const k=me.m.carK;if(k!=null&&k>=0){me.m.carK=-2;setDriveMesh(me.m,k)}for(const o of cars)for(const m of o.g.children)if(m.userData.r0){m.rotation.copy(m.userData.r0);m.userData.r0=null}}
+
+// ---- Downtown Capy City: the town now reaches further south. Two new streets (z 208 and 254), paved city blocks, office towers with lit windows and shops at street level, City Hall, a diner, the Capy Times, traffic lights and a gateway sign.
+const dtLights=[];
+{const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(2026),asph=new R.MeshStandardMaterial({color:lin(0x55555c),roughness:1});
+  for(const lz of[208,254]){const r=mesh(new R.PlaneGeometry(TNW*2,8),asph,0,.046,TNZ+lz,scene,false);r.rotation.x=-PI/2;r.receiveShadow=true;
+    for(const oz of[-4.8,4.8]){const w=mesh(new R.PlaneGeometry(TNW*2,1.6),M(0xd9d4c8),0,.056,TNZ+lz+oz,scene,false);w.rotation.x=-PI/2}
+    for(let i=-TNW+3;i<TNW-2;i+=5){if([0,52,130].some(r=>Math.abs(Math.abs(i)-r)<6))continue;const v=mesh(new R.PlaneGeometry(2.4,.25),M(0xfff2b0),i,.066,TNZ+lz,scene,false);v.rotation.x=-PI/2}
+    // zebra crossings and traffic lights at each crossing
+    for(const x of[-130,-52,0,52,130]){for(const sd of[-1,1])for(let k=0;k<6;k++){const c=mesh(new R.PlaneGeometry(.5,2.6),M(0xffffff),x+sd*6.6,.07,TNZ+lz-2.8+k*1.12,scene,false);c.rotation.x=-PI/2;c.rotation.z=PI/2}
+      for(const [sx,sz] of[[1,1],[-1,-1]]){const px=x+sx*5.9,pz=TNZ+lz+sz*5.9;cyl(.1,.12,4.6,0x2b2b2b,px,2.3,pz,scene,false,8);box(.5,1.4,.4,0x1d1d1f,px,4.3,pz,scene,false);const ls=[];for(let k=0;k<3;k++){const m=new R.MeshBasicMaterial({color:0x333333});sph(.15,0x333333,px-sz*.22*0,4.75-k*.42,pz-sz*.22,scene,false).material=m;ls.push(m)}dtLights.push({ls,ph:(x/52+(sx>0?0:1))%2})}}}
+  // paved city blocks (each piece < 200 m so the lawn texture pass leaves them alone)
+  const pave=new R.MeshStandardMaterial({map:(()=>{const t=concreteTex().clone();t.needsUpdate=true;t.repeat.set(10,4);return t})(),color:0xe8e4dc,roughness:.92});
+  const BX=[[-157,-58],[-46,-6],[6,46],[58,157]],BZ=[[186,202.5],[213.5,248.5],[259.5,297]];
+  for(const [x0,x1] of BX)for(const [z0,z1] of BZ){const p=mesh(new R.PlaneGeometry(x1-x0,z1-z0),pave,(x0+x1)/2,.03,TNZ+(z0+z1)/2,scene,false);p.rotation.x=-PI/2;p.receiveShadow=true}
+  // labelled places you can walk into (they show on the map)
+  const hall=bldg({x:26,z:TNZ+228,w:22,d:14,h:5.5,floors:2,wc:0xe9e1cf,rc:0x5c6670,face:-1,door:3.6,tex:'stucco',trim:0xffffff,label:'CAPY CITY HALL',sc:'#2b6fd1',floor:flatTex('#cfc7b8','#b9b1a2',6,8)});
+  for(const sx of[-4.5,-1.5,1.5,4.5])cyl(.35,.4,5.2,0xffffff,26+sx,2.6,TNZ+228-7.9,scene,false,12);{const pd=mesh(gableGeo(1.6,12,1.8),[M(0xffffff),M(0xffffff)],26,5.4,TNZ+228-7.9,scene,false);pd.rotation.y=PI/2*0}
+  {const fp=cyl(3,3.2,.6,0xd6d1c6,26,.3,TNZ+213.5+3,scene,false,24);}
+  bldg({x:-26,z:TNZ+193,w:14,d:9,h:4.2,wc:0xd8322a,rc:0x3a3a3a,tex:'panel',trim:0xffffff,label:'DOWNTOWN DINER',sc:'#d8322a',awn:0xffffff,floor:flatTex('#ffffff','#1d1d1f',8,8)});
+  bldg({x:-90,z:TNZ+228,w:16,d:12,h:4.6,floors:2,wc:0xbfb6a6,rc:0x4a4a4a,face:-1,tex:'brick',trim:0xffffff,label:'CAPY TIMES',sc:'#1d1d1f'});
+  bldg({x:90,z:TNZ+193,w:14,d:9,h:4.4,wc:0x3f9a45,rc:0x2b2b2b,tex:'panel',trim:0xfff8ec,label:'CORNER BOOKS',sc:'#3f9a45',awn:0x3f9a45});
+  // office towers: window textures in five looks, shop fronts at street level, rooftop kit
+  const PAL=[['#1d3a5c','#7fb8e6','#a7d4f5'],['#2a4a48','#79c9c0','#b6efe8'],['#2b2b31','#5a6b80','#93a8c4'],['#c9b48e','#41506a','#9fb3d1'],['#8a3b2c','#3d4b5f','#a8bcd8']];
+  const winT=PAL.map(([wall,g1,g2])=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=wall;x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let q=0;q<4;q++){const lit=Math.random()<.25;x.fillStyle=lit?'#ffe9a8':(Math.random()<.5?g1:g2);x.fillRect(q*32+4,r*32+5,24,22);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(q*32+4,r*32+5,24,3)}const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;t.wrapS=t.wrapT=R.RepeatWrapping;return t});
+  const SHOPS=['CAPY COFFEE','ORANGE BANK ATM','SUSHI ROLL','PET PALACE','PHONE FIX','BAKERY','NOODLE BAR','FLOWERS','GYM','TOY STORE','ICE CREAM','PHARMACY','SHOE SHOP','PIZZA SLICE','BOOK NOOK','GAME ZONE'];let shopN=0;
+  const taken=(x0,z0,x1,z1)=>{for(const b of bldgs)if(x1>b.x-b.w/2-3&&x0<b.x+b.w/2+3&&z1>b.z-b.d/2-3&&z0<b.z+b.d/2+3)return true;for(const h of houses)if(Math.abs(h.x-(x0+x1)/2)<(x1-x0)/2+8&&Math.abs(h.z-(z0+z1)/2)<(z1-z0)/2+9)return true;if(Math.abs((x0+x1)/2-26)<12&&z0<TNZ+222&&z1>TNZ+212)return true;return false};
+  const tower=(x,z,w,d,h,face)=>{const k=Math.floor(rnd()*PAL.length),t=winT[k].clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(w/6)),Math.max(1,Math.round((h-4)/6.4)));
+    const m=new R.MeshStandardMaterial({map:t,roughness:.35,metalness:.25});mesh(new R.BoxGeometry(w,h-4,d),m,x,4+(h-4)/2,z,scene,false).castShadow=true;
+    mesh(new R.BoxGeometry(w+.3,4,d+.3),M(0x2f3238),x,2,z,scene,false);const fz=z+face*(d/2+.17);box(w-1,2.8,.08,glassMat,x,1.6,fz,scene,false);
+    {const aw=box(w-.6,.18,1.4,[0xd8322a,0x2b6fd1,0x3f9a45,0xffc83d,0x9a6aff][shopN%5],x,3.3,z+face*(d/2+.85),scene,false);aw.rotation.x=face*.18;signBoard(SHOPS[shopN++%SHOPS.length],Math.min(w-1,7),.8,'#2b1d12',x,3.85,z+face*(d/2+.19),face>0?0:PI,false)}
+    box(w+.5,.6,d+.5,0xd6d1c6,x,h+.3,z,scene,false);for(let q=0;q<2;q++)box(1.6,1,1.2,0xb8c0c8,x+(rnd()-.5)*(w-3),h+.9,z+(rnd()-.5)*(d-3),scene,false);
+    if(h>40){cyl(.1,.15,7,0xd0d0d0,x,h+3.5,z,scene,false,6);const r=sph(.25,0xff3030,x,h+7.1,z,scene,false);r.material=new R.MeshBasicMaterial({color:0xff3030})}
+    solid(x-w/2-.15,z-d/2-.15,x+w/2+.15,z+d/2+.15,h)};
+  const rows=[[188,200.5,1],[215.5,227.5,-1],[235,247,1],[261.5,273.5,-1],[282,294,1]];
+  for(const [x0,x1] of BX)for(const [z0,z1,face] of rows){let x=x0+2;while(x<x1-8){const w=10+Math.floor(rnd()*8),xc=x+w/2;if(x+w>x1-1)break;const d=z1-z0,zc=TNZ+(z0+z1)/2;
+      if(!taken(x,TNZ+z0,x+w,TNZ+z1)){const cf=1-Math.min(1,Math.abs(xc)/150),hh=10+rnd()*20+cf*cf*48*(z0>200?1:.4);tower(xc,zc,w,d,Math.round(hh),face>0?1:-1)}x+=w+3+rnd()*2}}
+  // gateway sign on the main road into downtown
+  for(const sx of[-1,1]){box(.8,7,.8,0x2b2b31,sx*6.4,3.5,TNZ+184,scene);solid(sx*6.4-.4,TNZ+184-.4,sx*6.4+.4,TNZ+184+.4,7)}box(13.6,1.6,.5,0x2b2b31,0,7.2,TNZ+184,scene,false);
+  signBoard('DOWNTOWN CAPY CITY',12.6,1.2,'#ff7a1a',0,7.2,TNZ+183.7,PI,false);signBoard('DOWNTOWN CAPY CITY',12.6,1.2,'#ff7a1a',0,7.2,TNZ+184.3,0,false)}
+setInterval(()=>{const t=Math.floor(Date.now()/4000);for(const L of dtLights){const s=(t+Math.round(L.ph))%3;L.ls.forEach((m,k)=>m.color.setHex(k===(s===0?2:s===1?1:0)?[0xff3030,0xffc83d,0x3fdc5a][k]:0x333333))}},500);
 // NPC drivers: capybaras driving cars around the road loops, stopping for you
 const npcCars=[];
 function carLoop(pts,col,fi,name,start){const g=new R.Group();scene.add(g);g.add(carMesh(col));const f=NPCFUR[fi%NPCFUR.length];const cp=makeCapy({fur:f[0],dk:f[1],snt:f[2],mandarin:fi%2===0});cp.gun.visible=false;scene.remove(cp.g);cp.g.position.set(0,.35,-.3);cp.g.scale.setScalar(.72);g.add(cp.g);
   const P=pts.map(([x,z])=>[x,TNZ+z]),i0=start%P.length,i1=(i0+1)%P.length,t=.4;const c={g,cp,sb:solid(0,0,0,0,1.8),P,i:i1,x:P[i0][0]+(P[i1][0]-P[i0][0])*t,z:P[i0][1]+(P[i1][1]-P[i0][1])*t,a:Math.atan2(P[i1][0]-P[i0][0],P[i1][1]-P[i0][1]),sp:0,name,beep:0,wait:0};g.position.set(c.x,0,c.z);g.rotation.y=c.a;carBox(c);npcCars.push(c)}
 [[[[-52,0],[52,0],[52,74],[-52,74]],0xff7a1a,'Zoom'],[[[0,0],[130,0],[130,118],[0,118]],0x3fd0ff,'Dash'],[[[-130,0],[0,0],[0,118],[-130,118]],0x7ee07e,'Pip'],[[[52,0],[52,118],[130,118],[130,0]],0xff5da2,'Turbo'],[[[-130,0],[-130,118],[-52,118],[-52,0]],0xffc83d,'Scooter'],[[[-52,-24.5],[52,-24.5],[52,0],[-52,0]],0x9a6aff,'Lulu'],[[[130,118],[130,0],[0,0],[0,74],[130,74]],0xffffff,'Bubbles'],[[[-130,74],[-52,74],[-52,118],[-130,118]],0xd8322a,'Rocket'],[[[0,118],[130,118],[130,162],[0,162]],0x2b6fd1,'Mango'],[[[-130,162],[0,162],[0,118],[-130,118]],0x3f9a45,'Kiwi']]
   .forEach(([pts,col,name],k)=>carLoop(pts,col,k,name,k%pts.length));
+[[[[-52,162],[52,162],[52,254],[-52,254]],0xffd400,'Taxi Tom'],[[[-130,208],[130,208],[130,254],[-130,254]],0x2b2b2b,'Limo Lou'],[[[0,162],[0,254],[130,254],[130,162]],0x3fd0ff,'Metro Mo'],[[[-130,162],[-130,254],[-52,254],[-52,162]],0xff7a1a,'Zippy']].forEach(([pts,col,name],k)=>carLoop(pts,col,k+3,name,k));
 function upNpcCars(dt){upCarKnock(dt);upDebris(dt);for(const c of npcCars){if(c.stun>0){c.stun-=dt;c.sp=0;continue}const A=c.P[(c.i+c.P.length-1)%c.P.length],B=c.P[c.i];let dx=B[0]-A[0],dz=B[1]-A[1];const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;const tx=B[0]-dz*2,tz=B[1]+dx*2;
     const fx=Math.sin(c.a),fz=Math.cos(c.a);let block=false;
     {const rx=me.x-c.x,rz=me.z-c.z,f=rx*fx+rz*fz,sd=Math.abs(rx*fz-rz*fx);if(f>-1&&f<7.5&&sd<2.2&&Math.abs(me.y-c.g.position.y)<2.5)block='me'}
@@ -2815,7 +2856,7 @@ function upRP(){if(cleanSave.msg&&me&&state==='lobby'){if(cleanSave.msg===1)clea
 
 /* ---------- world map, waypoints and the self-driving Tesla ---------- */
 // Roads as straight centre lines (x, z from TNZ). Cars keep 2 m to the right of them. Used to draw the map and to plan routes.
-const WROADS=[...[-130,-52,0,52,130].map(x=>[x,-49,x,181]),[-157,0,213,0],...[74,118].map(z=>[-157,z,157,z]),[-157,162,222,162],[222,137,222,162],[-52,-24.5,52,-24.5],[-52,24.5,0,24.5],[213,0,213,45]];
+const WROADS=[...[-130,-52,0,52,130].map(x=>[x,-49,x,297]),[-157,0,213,0],...[74,118,208,254].map(z=>[-157,z,157,z]),[-157,162,222,162],[222,137,222,162],[-52,-24.5,52,-24.5],[-52,24.5,0,24.5],[213,0,213,45]];
 const WGRAPH=(()=>{const N=[],E=[],id=(x,z)=>{let i=N.findIndex(n=>Math.abs(n[0]-x)<.1&&Math.abs(n[1]-z)<.1);if(i<0){i=N.length;N.push([x,z]);E.push([])}return i};
   for(const a of WROADS){const v=a[0]===a[2],pts=[[a[0],a[1]],[a[2],a[3]]];for(const b of WROADS){if((b[0]===b[2])===v)continue;const x=v?a[0]:b[0],z=v?b[1]:a[1];if(x>=Math.min(a[0],a[2])&&x<=Math.max(a[0],a[2])&&z>=Math.min(a[1],a[3])&&z<=Math.max(a[1],a[3])&&x>=Math.min(b[0],b[2])&&x<=Math.max(b[0],b[2])&&z>=Math.min(b[1],b[3])&&z<=Math.max(b[1],b[3]))pts.push([x,z])}
     const I=[...new Set(pts.sort((p,q)=>v?p[1]-q[1]:p[0]-q[0]).map(p=>id(p[0],p[1])))];for(let k=1;k<I.length;k++){E[I[k-1]].push(I[k]);E[I[k]].push(I[k-1])}}
