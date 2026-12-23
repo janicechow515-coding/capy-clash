@@ -954,7 +954,7 @@ const DECO={};for(const se in SEASONS){const c0=scene.children.length,b0=boxes.l
 function setLook(se){if(!SEASONS[se]||se===LOOK)return;LOOK=se;for(const k in DECO){DECO[k].g.visible=k===se;for(const q of DECO[k].bs)q.on=k===se}for(const k in SFXS)SFXS[k].pts.visible=k===se;SFX=SFXS[se];SFX.last=performance.now();
   toast(`${SEASONS[se].n} look!`+(se===SEASON?'':' (just for you, the real season is '+SEASONS[SEASON].n+')'),1600);snd(700,.1,'triangle',.08);snd(1050,.15,'triangle',.06);document.querySelectorAll('#seasbar button').forEach(b=>b.classList.toggle('on',b.dataset.se===se))}
 $('seasbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b){unlockAudio();setLook(b.dataset.se)}});document.querySelectorAll('#seasbar button').forEach(b=>b.classList.toggle('on',b.dataset.se===LOOK));
-const inMine=()=>area==='lobby'&&me&&me.z>LZ+LD+5&&me.z<MZ+MD+5;
+const inMine=()=>area==='lobby'&&me&&!me.sky&&me.z>LZ+LD+5&&me.z<MZ+MD+5;
 function holdPick(m,on){if(!m.pick){const p=new R.Group();p.position.set(.86,1.0,1.0);m.b.add(p);const h=cyl(.05,.06,1.2,0x8a5a32,0,.35,0,p,false,8);const hd=new R.Group();hd.position.set(0,.95,0);p.add(hd);const st=new R.MeshStandardMaterial({color:lin(0x9aa3ad),metalness:.8,roughness:.3});
     const bar=box(1.0,.14,.14,st,0,0,0,hd,false);for(const sx of[-1,1]){const c=new R.Mesh(new R.ConeGeometry(.08,.35,8),st);c.position.set(sx*.62,-.08,0);c.rotation.z=sx*(PI/2+.35);hd.add(c)}box(.2,.22,.2,0x5a3a22,0,0,0,hd,false);m.pick=p}
   m.pick.visible=on;m.gun.visible=!on}
@@ -974,8 +974,8 @@ function upMine(dt){const inm=inMine();{const ax=inm||inForest();if(me.m.pick||a
   else if(inm&&!ride.on&&Math.abs(me.x)<1.4&&me.z<MZ-MD+1.1){me.x=MDOOR.x;me.z=MDOOR.z-3;me.a=yaw=PI;puff(me.x,1,me.z,0xffc83d,12,.3,4,.6);snd(600,.4,'sine',.1,300)}}
 
 // ---------- Capy Town: our own roleplay town (houses to claim, cars to drive, job hats) ----------
-const TNZ=LZ+215,TNW=160,TND=52,TNS=184,FZ=TNZ+TNS+160,FR=58,hills=[],TDOOR={x:15,z:LZ+LD-.6};
-const inTown=()=>area==='lobby'&&me&&me.z>MZ+MD+5&&me.z<FZ-FR-12,inForest=()=>area==='lobby'&&me&&me.z>FZ-FR-12;
+const TNZ=LZ+215,TNW=160,TND=52,TNS=184,FZ=TNZ+TNS+160,FR=58,AX1=300,RWX=266,FLYTOP=78,hills=[],TDOOR={x:15,z:LZ+LD-.6};
+const inTown=()=>area==='lobby'&&me&&(me.sky||me.z>MZ+MD+5&&me.z<FZ-FR-12),inForest=()=>area==='lobby'&&me&&!me.sky&&me.z>FZ-FR-12;
 {const g=mesh(new R.PlaneGeometry(TNW*2+40,TND+TNS+40),new R.MeshStandardMaterial({map:canvasTex('#7cc461',['#6ab552','#8fd070','#74bd5a'],160,30,20),roughness:1}),0,.02,TNZ+(TNS-TND)/2,scene,false);g.rotation.x=-PI/2;g.receiveShadow=true;
   const asph=new R.MeshStandardMaterial({color:lin(0x4a4d55),roughness:.95});
   for(const [w,d,zc] of[[TNW*2,8,0],[8,TND+TNS,(TNS-TND)/2]]){const r=mesh(new R.PlaneGeometry(w,d),asph,0,.04,TNZ+zc,scene,false);r.rotation.x=-PI/2;r.receiveShadow=true}
@@ -984,8 +984,8 @@ const inTown=()=>area==='lobby'&&me&&me.z>MZ+MD+5&&me.z<FZ-FR-12,inForest=()=>ar
   const ra=mesh(new R.CylinderGeometry(6.5,6.5,.06,40),asph,0,.05,TNZ,scene,false);cyl(3.4,3.6,.6,0xd9d4c8,0,.3,TNZ);const wt=mesh(new R.CylinderGeometry(3,3,.1,32),new R.MeshStandardMaterial({color:lin(0x5ab8e8),metalness:.2,roughness:.1}),0,.6,TNZ,scene,false);
   if(!townDeco()){cyl(.35,.5,2.2,0xd9d4c8,0,1.4,TNZ);cyl(1.1,.9,.3,0xd9d4c8,0,2.4,TNZ);const o=sph(.55,0xff7a1a,0,3,TNZ);o.scale.y=.86;}solid(-3.6,TNZ-3.6,3.6,TNZ+3.6,3.2);
   for(let i=0;i<(TNW*2)/3;i++)for(const sz of[-1,1]){box(.15,1,.15,0xfff8ec,-TNW+i*3,.5,TNZ+(sz>0?TNS:-TND),scene,false)}for(const sz of[-1,1])box(TNW*2,.12,.1,0xfff8ec,0,.85,TNZ+(sz>0?TNS:-TND),scene,false);
-  for(let i=0;i<(TND+TNS)/3;i++)for(const sx of[-1,1])box(.15,1,.15,0xfff8ec,sx*TNW,.5,TNZ-TND+i*3,scene,false);for(const sx of[-1,1])mesh(new R.BoxGeometry(.1,.12,TND+TNS),0xfff8ec,sx*TNW,.85,TNZ+(TNS-TND)/2,scene,false);
-  for(let i=0;i<56;i++){const a=i/56*PI*2,r=10+rnd()*12;tree(Math.cos(a)*(TNW+r),TNZ+(TNS-TND)/2+Math.sin(a)*((TND+TNS)/2+r),false)}
+  for(let i=0;i<(TND+TNS)/3;i++)for(const sx of[-1,1])if(sx<0||Math.abs(i*3-TND)>6)box(.15,1,.15,0xfff8ec,sx*TNW,.5,TNZ-TND+i*3,scene,false);mesh(new R.BoxGeometry(.1,.12,TND+TNS),0xfff8ec,-TNW,.85,TNZ+(TNS-TND)/2,scene,false);for(const [a,b] of[[-TND,-6],[6,TNS]])mesh(new R.BoxGeometry(.1,.12,b-a),0xfff8ec,TNW,.85,TNZ+(a+b)/2,scene,false);
+  for(let i=0;i<56;i++){const a=i/56*PI*2,r=10+rnd()*12;tree(Math.cos(a)*(TNW+r)+(Math.cos(a)*(TNW+r)>TNW-2?AX1-TNW:0),TNZ+(TNS-TND)/2+Math.sin(a)*((TND+TNS)/2+r),false)}
   for(const [x,z] of[[-8,-8],[8,-8],[-8,8],[8,8],[-30,-6],[30,-6],[-30,6],[30,6],[-6,-30],[6,-30],[-6,30],[6,30]]){cyl(.08,.1,4.2,0x2b2b2b,x,2.1,TNZ+z,scene,false,8);const l=sph(.3,0xffe2a0,x,4.3,TNZ+z,scene,false);l.material=new R.MeshBasicMaterial({color:0xffe2a0})}
   const ar=new R.Group();ar.position.set(0,0,TNZ-TND+3);scene.add(ar);for(const sx of[-1,1])box(.6,5,.6,0xd95e00,sx*4.6,2.5,0,ar);box(10,.8,.6,0xd95e00,0,5.2,0,ar);const sb=signBoard('WELCOME TO CAPY TOWN',8,.8,'#d95e00',0,5.2,.32,0,false);ar.add(sb);sb.position.set(0,5.2,.32)}
 mineDoor(0,TNZ-TND+.4,0,'BACK TO LOBBY');
@@ -1237,7 +1237,7 @@ function carMesh(c){const g=new R.Group(),dk=shade(c,.72),CH=0xd8dce2,BK=0x1d1d1
   return g}
 const cars=[];for(const [ci,x,z,ry] of[[0,-26,-6.5,PI/2],[1,26,-6.5,-PI/2],[2,-12,6.5,PI/2],[3,40,6.5,-PI/2],[4,-6.5,-30,0]]){const g=carMesh(CARC[ci]);g.position.set(x,0,TNZ+z);g.rotation.y=ry;scene.add(g);const sb=solid(0,0,0,0,1.8);const c={ci,g,sb};carBox(c);cars.push(c)}
 function carBox(c){const p=c.g.position,ry=c.g.rotation.y,hx=Math.abs(Math.cos(ry))*1.1+Math.abs(Math.sin(ry))*1.9,hz=Math.abs(Math.sin(ry))*1.1+Math.abs(Math.cos(ry))*1.9;Object.assign(c.sb,{x0:p.x-hx,x1:p.x+hx,z0:p.z-hz,z1:p.z+hz,y0:p.y,y1:p.y+1.8})}
-function setDriveMesh(m,ci){if(m.carK===ci)return;m.carK=ci;if(m.car){m.g.remove(m.car);m.car=null}if(ci<0||!CARC[ci])return;const c=carMesh(CARC[ci]);c.scale.setScalar(1/(m.g.scale.x||1));m.g.add(c);m.car=c}
+function setDriveMesh(m,ci){if(m.carK===ci)return;m.carK=ci;if(m.car){m.g.remove(m.car);m.car=null}if(ci<0||!(ci>=20?planes[ci-20]:CARC[ci]))return;const c=ci>=20?planeMesh(ci-20):carMesh(CARC[ci]);c.scale.setScalar(1/(m.g.scale.x||1));m.g.add(c);m.car=c}
 // ---- town buildings (arcade, hotel, police, pizza, fire station) + NPCs ----
 const bldgs=[],townSpots=[],arcScreens=[],truckLights=[];townSpots.push(...houseSpots.splice(0));let arcCD=0,sirenT=0,poolT=0;
 function flatTex(a,b,n,rep){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,64,64);x.fillStyle=b;const s=64/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if((i+j)%2)x.fillRect(i*s,j*s,s,s);const t=new R.CanvasTexture(c);t.wrapS=t.wrapT=R.RepeatWrapping;t.repeat.set(rep,rep);t.encoding=R.sRGBEncoding;t.magFilter=R.NearestFilter;return t}
@@ -1562,6 +1562,117 @@ for(const [ci,x,z,ry] of[[7,66,86,0],[8,-40,76.5,PI/2]]){CARC[ci]=ci===7?0x7fd0c
   for(const z of[148,174]){house(houses.length,118.5,TNZ+z,2);house(houses.length,141.5,TNZ+z,-2);house(houses.length,-118.5,TNZ+z,-2);house(houses.length,-141.5,TNZ+z,2)}
   for(const x of[-76,-21,21,76]){tree(x,TNZ+144);tree(x,TNZ+180)}
   townSpots.push(...houseSpots.splice(0))}
+// ---- Capy Airport (east of town): terminal, control tower, hangar, runway, and planes you can fly ----
+// AX1 is the airport's east edge; AIR groups all of its scenery so it can be hidden when it is far away.
+const AIR=new R.Group();scene.add(AIR);const planes=[],bags=[],airBeacons=[];let apBoard=null,towerCab=null;
+{const TZ0=TNZ-TND,TZ1=TNZ+TNS,ZM=(TZ0+TZ1)/2,DP=TND+TNS;
+  const flat=(w,d,mat,x,y,z)=>{const m=mesh(new R.PlaneGeometry(w,d),mat,x,y,z,AIR,false);m.rotation.x=-PI/2;m.receiveShadow=true;return m};
+  const texM=(t,w,d,s,o)=>{const q=t.clone();q.needsUpdate=true;q.repeat.set(w/s,d/s);return new R.MeshStandardMaterial({map:q,roughness:.95,...o})};
+  const lawn=grassTex('#6fbf55',false),asT=asphaltTex(),coT=concreteTex(),WH=new R.MeshStandardMaterial({color:lin(0xf6f4ee),roughness:.9}),YL=new R.MeshStandardMaterial({color:lin(0xffc83d),roughness:.9});
+  const road=(w,d,x,y,lz)=>flat(w,d,texM(asT,w,d,8),x,y,TNZ+lz),slab=(w,d,x,y,lz)=>flat(w,d,texM(coT,w,d,4,{color:lin(0xc9ccd2)}),x,y,TNZ+lz);
+  flat(122,DP+4,texM(lawn,122,DP+4,7),241,.021,ZM);
+  // way in: road, sidewalks, gate sign, parking lot
+  road(55,8,187.5,.04,0);for(const s of[-1,1])flat(20,1.6,texM(coT,20,1.6,1.6),170,.05,TNZ+s*4.8);for(let x=163;x<212;x+=5)flat(2.4,.25,YL,x,.06,TNZ);
+  for(const s of[-1,1]){box(.7,6.2,.7,0x2b6fd1,162.5,3.1,TNZ+s*6.2,AIR);solid(162.1,TNZ+s*6.2-.4,162.9,TNZ+s*6.2+.4,6.2)}box(.7,1,13.4,0x2b6fd1,162.5,6.2,TNZ,AIR);
+  for(const s of[-1,1]){const sb=signBoard('CAPY AIRPORT',9,1.3,'#2b6fd1',162.5+s*.4,6.3,TNZ,s*PI/2,false);AIR.add(sb)}
+  solid(159.9,TZ0,160.1,TNZ-6,1);solid(159.9,TNZ+6,160.1,TZ1,1);
+  slab(27,27,179,.045,21);for(let i=0;i<8;i++)for(const lz of[12,30])flat(.16,6,WH,167.5+i*3.3,.06,TNZ+lz);
+  // apron, taxiways and the runway (18 at the south end, 36 at the north end)
+  slab(32,122,228,.045,15);road(8,226,248,.046,66);for(const lz of[-40,4,62,172])road(14,10,250,.047,lz);for(const lz of[-40,62,172])road(8,10,255,.047,lz);
+  flat(.3,220,YL,248,.062,TNZ+66);for(const lz of[4,18,32,62])flat(26,.3,YL,235,.062,TNZ+lz);
+  road(18,228,RWX,.05,66);for(const s of[-1,1])flat(.35,226,WH,RWX+s*8.3,.064,TNZ+66);for(let z=-20;z<154;z+=9)flat(.5,5,WH,RWX,.064,TNZ+z);
+  for(const e of[-1,1]){const zz=66+e*108;for(let i=-3;i<=3;i++)if(i)flat(1.1,8,WH,RWX+i*2.1,.064,TNZ+zz);
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#f6f4ee';g.font='900 96px Nunito, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(e<0?'18':'36',64,68);const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;
+    const n=flat(7,7,new R.MeshStandardMaterial({map:t,transparent:true,roughness:.9}),RWX,.066,TNZ+zz-e*10);n.rotation.z=e<0?PI:0;
+    for(const s of[-1,1])flat(1.8,12,WH,RWX+s*4.2,.064,TNZ+zz-e*32)}
+  // runway and taxiway lights
+  {const d=new R.Object3D(),lt=(col,pts)=>{const im=new R.InstancedMesh(new R.SphereGeometry(.16,8,6),new R.MeshBasicMaterial({color:col}),pts.length);pts.forEach(([x,lz],i)=>{d.position.set(x,.16,TNZ+lz);d.updateMatrix();im.setMatrixAt(i,d.matrix)});im.frustumCulled=false;AIR.add(im)};
+    const w=[],b=[],gr=[],rd2=[];for(let z=-48;z<=180;z+=12)for(const s of[-1,1])w.push([RWX+s*9.4,z]);for(let z=-44;z<=176;z+=11)b.push([243.5,z]);for(let i=-4;i<=4;i++){gr.push([RWX+i*2,-49]);rd2.push([RWX+i*2,181])}lt(0xfff2b0,w);lt(0x4fa8ff,b);lt(0x6dff7a,gr);lt(0xff5a4a,rd2)}
+  // east, north and south fence
+  {const d=new R.Object3D(),pts=[];for(let z=TZ0;z<=TZ1;z+=3)pts.push([AX1,z]);for(let x=TNW;x<AX1;x+=3)pts.push([x,TZ0],[x,TZ1]);const im=new R.InstancedMesh(new R.BoxGeometry(.15,1,.15),M(0xfff8ec),pts.length);pts.forEach(([x,z],i)=>{d.position.set(x,.5,z);d.updateMatrix();im.setMatrixAt(i,d.matrix)});im.frustumCulled=false;AIR.add(im);
+    mesh(new R.BoxGeometry(.1,.12,DP),0xfff8ec,AX1,.85,ZM,AIR,false);for(const z of[TZ0,TZ1])mesh(new R.BoxGeometry(AX1-TNW,.12,.1),0xfff8ec,(AX1+TNW)/2,.85,z,AIR,false)}
+  for(const [x,lz] of[[166,-10],[176,-10],[216,-8],[166,7.5],[192,7.5]]){cyl(.08,.1,4.2,0x2b2b2b,x,2.1,TNZ+lz,AIR,false,8);const l=sph(.3,0xffe2a0,x,4.3,TNZ+lz,AIR,false);l.material=lampMat}
+  // windsock
+  cyl(.08,.12,5,0xffffff,284,2.5,TNZ+60,AIR,true,8);for(let i=0;i<4;i++){const c=cyl(.42-i*.06,.36-i*.06,.7,i%2?0xffffff:0xff6a1a,284+.4+i*.7,4.7-i*.06,TNZ+60,AIR,false,12);c.rotation.z=PI/2+.08}
+  // terminal
+  {const b=bldg({x:196,z:TNZ-20,w:30,d:16,h:5.6,floors:2,wc:0xe9eef4,rc:0x2b6fd1,tex:'panel',trim:0xffffff,canopy:0x2b6fd1,door:4.4,label:'CAPY AIRPORT',sc:'#2b6fd1',floor:flatTex('#f1f3f6','#dfe4ea',4,14)});
+    for(const [i,lx] of[[0,-11],[1,-7]]){box(2.6,1.15,1,0x2b6fd1,lx,.58,-3.4,b.g);box(2.8,.1,1.2,0xffffff,lx,1.2,-3.4,b.g,false);box(.6,.45,.08,0x1d1d1f,lx-.6,1.5,-3.6,b.g,false);const s=signBoard(i?'CHECK-IN 2':'CHECK-IN 1',2.4,.55,'#2b6fd1',0,0,0,0,false);b.g.add(s);s.position.set(lx,3.3,-3.4);bSolid(b,lx,-3.4,2.8,1.2,1.25);
+      bSpot(b,lx,-1.9,1.5,()=>{const D=['Orange Island','Mandarin Mountain','Hot Spring Bay','Lemon Lagoon','Campfire Woods'];toast(`🎫 Boarding pass: ${D[Math.floor(Math.random()*D.length)]}, gate ${1+Math.floor(Math.random()*4)}. Your plane is out on the runway side!`,2800);snd(660,.08,'triangle',.08);setTimeout(()=>snd(990,.12,'triangle',.08),90)},'Tap Fire to get a boarding pass')}
+    // security scanner
+    for(const s of[-1,1]){box(.3,2.9,.8,0x9aa3ad,1.5+s*1.1,1.45,-1,b.g);bSolid(b,1.5+s*1.1,-1,.3,.8,2.9)}box(2.5,.35,.8,0x5a5f66,1.5,3,-1,b.g);const sl=box(1.6,.12,.06,0x6dff7a,1.5,3,-.56,b.g,false);sl.material=new R.MeshBasicMaterial({color:0x6dff7a});
+    bSpot(b,1.5,-1,.9,()=>{toast('Beep! You are carrying... one mandarin. Have a nice flight!',1900);snd(1200,.12,'square',.05)},'Tap Fire to use the scanner');
+    // baggage carousel with moving suitcases
+    {const cx=9,cz=-3;const o=cyl(2.9,2.9,.55,0x3a3f48,cx,.28,cz,b.g,true,36);cyl(1.7,1.7,.9,0x9aa3ad,cx,.45,cz,b.g,true,30);bSolid(b,cx,cz,5,5,.9);const C=[0xd8322a,0x3f9a45,0xffc83d,0x7a3fa8,0xff8fc4,0x8a5a32];for(let i=0;i<6;i++){const q=new R.Group();b.g.add(q);box(.8,.55,.36,C[i],0,.28,0,q,false);box(.3,.07,.06,0x2b2b2b,0,.6,0,q,false);bags.push({q,a:i/6*PI*2,cx,cz})}
+      bSpot(b,cx-3.9,cz,1.4,()=>{toast(['That one is not yours!','You found a suitcase full of oranges. Better leave it here.','Round and round the bags go...'][Math.floor(Math.random()*3)],1800);snd(300,.1,'triangle',.06)},'Tap Fire to look for your bag')}
+    // seats and plants
+    for(const lx of[-11,-7.4,7,10.6])for(let i=0;i<3;i++){box(.8,.14,.8,0x2b6fd1,lx+i*.95-.95,.62,4,b.g,false);box(.8,.8,.12,0x2b6fd1,lx+i*.95-.95,1.05,4.42,b.g,false);box(.1,.55,.6,0x5a5f66,lx+i*.95-.95,.3,4,b.g,false)}
+    for(const lx of[-3.6,4.4]){cyl(.4,.3,.7,0xffffff,lx,.35,6.6,b.g,true,14);for(let i=0;i<5;i++){const a=i/5*PI*2,l=sph(.34,0x3f9a45,lx+Math.cos(a)*.25,1.1,6.6+Math.sin(a)*.25,b.g,false);l.scale.y=1.6}}
+    // departures board
+    {const c=document.createElement('canvas');c.width=512;c.height=256;const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;const m=mesh(new R.PlaneGeometry(7,3.2),new R.MeshBasicMaterial({map:t}),1.5,3.9,-7.76,b.g,false);box(7.3,3.5,.1,0x1d1d1f,1.5,3.9,-7.82,b.g,false);apBoard={c,t,k:-1}}
+    b.npc={lx:-9,lz:-4.8,ry:0,name:'Skye',fur:0xe0b07a,lines:['Welcome to Capy Airport! The planes are out by the runway.','Hop in a plane, speed down the runway, then hold Up!','Window seat or window seat? They are all window seats.']}}
+  // control tower: ride up to the balcony
+  {const x=204,z=TNZ+22;cyl(2,2.5,14,0xf2f4f7,x,7,z,AIR,true,24);for(const y of[3.5,8,12])cyl(2.42-y*.036,2.46-y*.036,.7,0x2b6fd1,x,y,z,AIR,false,24);cyl(4.4,3.2,1,0xd8dce2,x,14.5,z,AIR,true,24);towerCab=new R.Group();AIR.add(towerCab);cyl(1.9,1.6,2.4,glassMat,x,16.2,z,towerCab,false,16);cyl(2.2,2,.5,0x2b6fd1,x,17.65,z,towerCab,true,24);cyl(.06,.06,3,0xd8dce2,x,19.3,z,towerCab,false,6);
+    const bc=sph(.24,0xff3030,x,20.9,z,AIR,false);bc.material=new R.MeshBasicMaterial({color:0xff4040});airBeacons.push(bc);for(let i=0;i<16;i++){const a=i/16*PI*2;cyl(.04,.04,1,0xffffff,x+Math.cos(a)*4.2,15.5,z+Math.sin(a)*4.2,AIR,false,5)}const rl=mesh(new R.TorusGeometry(4.2,.06,6,40),0xffffff,x,16,z,AIR,false);rl.rotation.x=PI/2;
+    solid(x-2,z-2,x+2,z+2,14);solid(x-3.7,z-3.7,x+3.7,z+3.7,15,14);solid(x-1.5,z-1.5,x+1.5,z+1.5,17.8,15);box(1.4,2.4,.2,0x2b6fd1,x,1.2,z-2.36,AIR,false);
+    const ride=(y0,X,Y,Z,msg,hint)=>({x:X[0],z:X[1],r:1.6,y:y0,near:false,hint,fn:()=>{me.x=Z[0];me.z=Z[1];me.y=Y;me.vy=0;puff(me.x,me.y+1,me.z,0xffffff,8,.3,2,.5);toast(msg,2000);snd(440,.3,'sine',.06,Y?880:220)}});
+    townSpots.push(ride(0,[x,z-3.4],15,[x+3,z-1.5],'Top of the tower! You can see the whole runway.','Tap Fire to ride up the control tower'),ride(15,[x+3,z-1.5],0,[x,z-4],'Back on the ground','Tap Fire to ride back down'))}
+  // hangar, open toward the apron
+  {const x=198,z=TNZ+62,w=28,d=24;slab(w,d,x,.05,62);const roofM=new R.MeshStandardMaterial({color:lin(0xb9c2cc),roughness:.55,metalness:.35,side:R.DoubleSide});
+    const rf=mesh(new R.CylinderGeometry(d/2,d/2,w,28,1,true,0,PI),roofM,x,4,z,AIR);rf.rotation.set(0,0,PI/2);rf.scale.x=.5;
+    for(let i=0;i<=4;i++){const rb=mesh(new R.TorusGeometry(d/2-.05,.14,6,28,PI),0x7f8a96,x-w/2+i*w/4,4,z,AIR,false);rb.rotation.y=PI/2;rb.scale.y=.5}
+    for(const s of[-1,1]){box(w,4,.35,bMat('panel',0xc3ccd6,w,4),x,2,z+s*d/2,AIR);solid(x-w/2,z+s*d/2-.2,x+w/2,z+s*d/2+.2,5)}box(.35,4,d,bMat('panel',0xc3ccd6,d,4),x-w/2,2,z,AIR);solid(x-w/2-.2,z-d/2,x-w/2+.2,z+d/2,8);
+    const bk=mesh(new R.CircleGeometry(d/2,28,0,PI),new R.MeshStandardMaterial({color:lin(0xc3ccd6),roughness:.8,side:R.DoubleSide}),x-w/2,4,z,AIR,false);bk.rotation.y=PI/2;bk.scale.y=.5;
+    const s=signBoard('HANGAR',6,1.1,'#d95e00',x+w/2+.12,10.4,z,PI/2,false);AIR.add(s);
+    for(const [lx,lz,c] of[[-11,-9,0xd8322a],[-11,-6.5,0x2b6fd1]]){box(1.6,1.3,1.4,c,x+lx,.65,z+lz,AIR);for(let i=0;i<3;i++)box(.04,.05,1,0xd8dce2,x+lx+.82,.35+i*.35,z+lz,AIR,false);solid(x+lx-.8,z+lz-.7,x+lx+.8,z+lz+.7,1.3)}
+    for(let i=0;i<4;i++){cyl(.42,.42,1.1,[0x3f9a45,0xffc83d][i%2],x-11.5+i*1,.55,z+10.4,AIR,true,14)}solid(x-12,z+9.9,x-8,z+10.9,1.1)}
+  // baggage cart train
+  {const x=217,z=TNZ-10;box(1.5,.8,2.2,0xffc83d,x,.7,z,AIR);box(1.3,.7,.7,0x2b2b2b,x,1.3,z-.5,AIR,false);for(let k=1;k<3;k++){box(1.5,.2,2,0x9aa3ad,x,.5,z-k*2.6,AIR);for(let i=0;i<3;i++)box(.9,.55,.5,[0xd8322a,0x3f9a45,0x7a3fa8,0xff8fc4,0x8a5a32,0x2b6fd1][k*3-3+i],x,.9,z-k*2.6-.6+i*.6,AIR,false)}for(let k=0;k<3;k++)for(const s of[-1,1])for(const q of[-.6,.6]){const w=cyl(.24,.24,.2,0x1d1d1f,x+s*.75,.24,z-k*2.6+q,AIR,false,12);w.rotation.z=PI/2}solid(x-.75,z-6.2,x+.75,z+1.1,1.5)}
+  // airport taxi you can drive
+  {CARC[9]=0xffc83d;const g=carMesh(CARC[9]);g.position.set(175.8,0,TNZ+12);scene.add(g);const c={ci:9,g,sb:solid(0,0,0,0,1.8)};carBox(c);cars.push(c)}}
+// Planes. K: acc/max/cruise/min speed, vr = take-off speed, climb rate, turn rate, camera distance/height, L/W = half length/half wing, seat = where the pilot sits.
+const PK={prop:{n:'Propeller plane',acc:8,max:36,cruise:24,min:15,vr:15,climb:9,turn:1.05,cam:12.5,ch:3.6,L:4,W:4.4,H:3,cy:1.6,seat:[1.05,-.45],bd:4.6},jet:{n:'Capy Air jet',acc:7,max:44,cruise:30,min:20,vr:20,climb:8,turn:.7,cam:29,ch:8,L:12.5,W:9,H:5.5,cy:3.2,seat:[3.95,7.6],bd:7.5}};
+const PLANEC=[0xd8322a,0x2b6fd1,0xffc83d,0x3f9a45,0xffffff],PLANEP=[[222,4],[222,18],[222,32],[204,62],[226,-32]];
+function lathe(pts,mat,y,par){const m=mesh(new R.LatheGeometry(pts.map(([r,l])=>new R.Vector2(r,l)),28),mat,0,y,0,par);m.rotation.x=PI/2;return m}
+function wingGeo(pts,th){const s=new R.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));const g=new R.ExtrudeGeometry(s,{depth:th,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2});g.rotateX(PI/2);return g}
+function planeMesh(k){const g=new R.Group(),jet=k===4,c=PLANEC[k],W=0xfff8ec,BK=0x1d1d1f,CH=0xd8dce2,gloss=n=>new R.MeshStandardMaterial({color:lin(n),roughness:.35,metalness:.15}),bl=n=>new R.MeshBasicMaterial({color:n}),body=gloss(c),white=gloss(W);const spin=[];
+  const wheel=(x,y,z,r,w)=>{const t=cyl(r,r,w,BK,x,y,z,g,true,18);t.rotation.z=PI/2;const h=cyl(r*.5,r*.5,w+.04,CH,x,y,z,g,false,12);h.rotation.z=PI/2};
+  if(!jet){
+    lathe([[.02,-4],[.2,-3.9],[.34,-3],[.62,-1.6],[.86,-.2],[.9,1],[.84,2],[.7,2.55],[.02,2.6]],body,1.6,g);
+    const cw=cyl(.74,.86,.5,gloss(0x3a3f48),0,1.6,2.5,g,false,24);cw.rotation.x=PI/2;for(let i=0;i<7;i++){const a=i/7*PI*2,q=cyl(.09,.09,.5,CH,Math.cos(a)*.52,1.6+Math.sin(a)*.52,2.66,g,false,8);q.rotation.x=PI/2}
+    for(const s of[-1,1]){const st=box(.03,.2,4.6,white,s*.83,1.62,.1,g,false);st.rotation.y=s*.075;const ex=cyl(.07,.07,.7,0x6b6b6b,s*.78,1.15,1.75,g,false,8);ex.rotation.x=PI/2-.2}
+    // wings, ailerons, struts, lights
+    const wg=mesh(wingGeo([[-4.6,-.35],[-4.4,-.75],[-.6,-.95],[.6,-.95],[4.4,-.75],[4.6,-.35],[4.4,.5],[.6,.95],[-.6,.95],[-4.4,.5]],.12),body,0,1.25,.55,g);
+    for(const s of[-1,1]){box(1.5,.05,.42,white,s*3.3,1.28,-.12,g,false);box(.5,.04,1.15,white,s*2.1,1.32,.5,g,false);const l=sph(.09,W,s*4.62,1.2,.6,g,false);l.material=bl(s>0?0xff4040:0x50ff70);
+      const st=cyl(.05,.05,1.5,CH,s*.85,.95,.75,g,false,6);st.rotation.z=s*.5;wheel(s*1.15,.36,.75,.36,.24);const pf=sph(.42,c,s*1.15,.52,.72,g,false);pf.scale.set(.5,.62,1.15)}
+    wheel(0,.2,-3.3,.2,.14);cyl(.04,.04,1,CH,0,.75,-3.3,g,false,6);
+    mesh(wingGeo([[-1.7,-.1],[-1.5,-.5],[1.5,-.5],[1.7,-.1],[1.3,.4],[-1.3,.4]],.08),body,0,1.8,-3.45,g);
+    const fin=mesh(wingGeo([[-.55,-.1],[-.62,1.35],[-.1,1.5],[.75,0]],.08),body,-.04,1.75,-3.4,g);fin.geometry.rotateX(-PI/2);fin.geometry.rotateY(-PI/2);
+    for(const s of[-1,1]){const o=sph(.27,0xff7a1a,s*.08,2.45,-3.55,g,false);o.scale.x=.25;const lf=sph(.1,0x3f9a45,s*.1,2.74,-3.52,g,false);lf.scale.set(.3,.6,1)}
+    // open cockpit
+    const rim=mesh(new R.TorusGeometry(.62,.09,8,26),0x5a3a2a,0,2.36,-.35,g,false);rim.rotation.x=PI/2;rim.scale.set(1,1.35,1);const hole=mesh(new R.CircleGeometry(.6,24),0x241c18,0,2.37,-.35,g,false);hole.rotation.x=-PI/2;hole.scale.set(1,1.35,1);
+    const gl=new R.MeshStandardMaterial({color:lin(0x9fd8ff),metalness:.3,roughness:.08,transparent:true,opacity:.5});const ws=box(1.05,.55,.05,gl,0,2.66,.72,g,false);ws.rotation.x=-.5;box(1.12,.06,.07,CH,0,2.9,.59,g,false);
+    const p=new R.Group();p.position.set(0,1.6,2.82);g.add(p);for(let i=0;i<3;i++){const b=box(.2,1.45,.06,0x5a3a2a,0,0,0,p,false);b.geometry=b.geometry.clone();b.geometry.translate(0,.75,0);b.rotation.z=i*PI*2/3;const tp=box(.21,.22,.065,0xffc83d,0,0,0,p,false);tp.geometry=tp.geometry.clone();tp.geometry.translate(0,1.38,0);tp.rotation.z=i*PI*2/3}
+    const sp=mesh(new R.ConeGeometry(.26,.5,18),0xffc83d,0,0,.2,p,false);sp.rotation.x=PI/2;const ds=mesh(new R.CircleGeometry(1.5,28),new R.MeshBasicMaterial({color:0xe8e4da,transparent:true,opacity:.22,side:R.DoubleSide,depthWrite:false}),0,0,.04,p,false);ds.castShadow=ds.receiveShadow=false;ds.visible=false;spin.push(p);g.userData.disc=ds}
+  else{
+    lathe([[.02,-12.6],[.3,-12.4],[1,-9.5],[1.7,-6],[1.9,-3],[1.9,7.5],[1.75,9.6],[1.35,11.3],[.75,12.3],[.02,12.7]],white,3.2,g);
+    const O=gloss(0xff7a1a),BL=gloss(0x2b6fd1);for(const s of[-1,1]){box(.05,.3,15,O,s*1.88,2.7,1.2,g,false);const t=signBoard('CAPY AIR',4.4,.9,'#2b6fd1',0,0,0,0,false);g.add(t);t.position.set(s*1.8,4.35,3.2);t.rotation.set(0,s*PI/2,0);t.rotation.order='YXZ';t.rotation.x=-.42;
+      for(let i=0;i<13;i++){const w=box(.05,.5,.36,glassMat,s*1.89,3.4,-5+i*.95,g,false)}box(.05,1.7,.95,CH,s*1.88,3.1,8.2,g,false)}
+    // swept wings, engines, tail
+    for(const s of[-1,1]){const wg=mesh(wingGeo([[1.2,3.2],[9.6,-2.6],[9.7,-4.1],[5.2,-2.6],[1.2,-2.2]].map(([x,z])=>[s*x,z]),.22),gloss(0xd8dce2),0,2.5,0,g);const wl=box(.08,1.1,.9,O,s*9.7,3,-3.4,g,false);wl.rotation.z=-s*.25;
+      const l=sph(.13,W,s*9.8,2.45,-2.7,g,false);l.material=bl(s>0?0xff4040:0x50ff70);
+      const e=cyl(.78,.6,2.9,BL,s*4.7,1.6,1.5,g,true,22);e.rotation.x=PI/2;const rg=mesh(new R.TorusGeometry(.76,.1,8,24),CH,s*4.7,1.6,2.95,g,false);const ho=mesh(new R.CircleGeometry(.7,22),0x1d1d1f,s*4.7,1.6,2.96,g,false);
+      const f=new R.Group();f.position.set(s*4.7,1.6,3);g.add(f);for(let i=0;i<8;i++){const b=box(.12,.62,.03,0x9aa3ad,0,0,0,f,false);b.geometry=b.geometry.clone();b.geometry.translate(0,.32,0);b.rotation.z=i*PI/4}sph(.16,W,0,0,.02,f,false);spin.push(f);box(.16,.6,1.6,CH,s*4.7,2.25,.8,g,false);
+      mesh(wingGeo([[.3,.9],[3.9,-1],[3.9,-1.7],[.3,-1.1]].map(([x,z])=>[s*x,z]),.12),white,0,3.9,-10.6,g);
+      wheel(s*1.7,.62,-1.6,.62,.4);wheel(s*1.7,.62,-.3,.62,.4);cyl(.11,.11,1.8,CH,s*1.7,1.5,-.95,g,false,8);wheel(s*.24,.45,8.6,.45,.26)}
+    cyl(.1,.1,1.4,CH,0,1.1,8.6,g,false,8);const fin=mesh(wingGeo([[-1.6,0],[-2.3,4],[-.9,4.1],[2.3,0]],.2),O,-.1,4,-10.4,g);fin.geometry.rotateX(-PI/2);fin.geometry.rotateY(-PI/2);
+    for(const s of[-1,1]){const o=sph(.85,0xffc83d,s*.1,6.3,-10.9,g,false);o.scale.x=.2;const lf=sph(.32,0x3f9a45,s*.14,7.2,-10.8,g,false);lf.scale.set(.3,.5,1)}
+    // open-top cockpit so the pilot can feel the wind
+    const rim=mesh(new R.TorusGeometry(.95,.12,8,28),0x2b2b30,0,4.93,7.75,g,false);rim.rotation.x=PI/2;rim.scale.set(1,1.4,1);const hole=mesh(new R.CircleGeometry(.95,26),0x241c18,0,4.96,7.75,g,false);hole.rotation.x=-PI/2;hole.scale.set(1,1.4,1);
+    const ws=box(1.7,.8,.07,new R.MeshStandardMaterial({color:lin(0x9fd8ff),metalness:.3,roughness:.08,transparent:true,opacity:.5}),0,5.2,9.25,g,false);ws.rotation.x=-.6}
+  g.userData.spin=spin;return g}
+function planeBox(p){const o=p.g.position,ry=p.g.rotation.y,sn=Math.abs(Math.sin(ry)),cs=Math.abs(Math.cos(ry)),L=p.K.L*.92,w=p.k===4?1.9:.9,hx=cs*w+sn*L,hz=sn*w+cs*L;Object.assign(p.sb,{x0:o.x-hx,x1:o.x+hx,z0:o.z-hz,z1:o.z+hz,y0:o.y,y1:o.y+(p.k===4?5:2.5)})}
+PLANEP.forEach(([x,lz],k)=>{const g=planeMesh(k);g.position.set(x,0,TNZ+lz);g.rotation.y=PI/2;scene.add(g);const p={plane:true,ci:20+k,k,K:k===4?PK.jet:PK.prop,g,sb:solid(0,0,0,0,2),home:[x,TNZ+lz,PI/2],rsp:0};planeBox(p);planes.push(p)});
+
 // NPC-owned houses: some houses already belong to a capybara who lives there (name on the sign, can't be claimed)
 const OWNERS=['Coco','Peanut','Butterscotch','Noodle','Pumpkin','Bean','Toffee','Muffin','Cinnamon','Pickles','Sunny','Fig','Honey','Bao','Dumpling','Sesame','Marshmallow','Jellybean','Truffle','Pretzel','Cocoa','Sprinkles','Popcorn','Acorn'];
 {let k=0;for(const h of houses){if(h.big||h.i<6||h.i%3!==1||k>=OWNERS.length)continue;h.npcOwner=OWNERS[k++];h.owner=h.npcOwner;houseSign(h)}}
@@ -1610,7 +1721,7 @@ function upRag(n,dt,spd,cvx,cvz){const r=n.rag,m=n.m,L=m.legs;r.t+=dt;r.cd-=dt;r
     return}
   if(r.cd<=0&&carHitNpc(n,spd,cvx,cvz,r.y-.86))return;
   r.vy-=24*dt;n.x+=r.vx*dt;n.z+=r.vz*dt;r.y+=r.vy*dt;
-  if(Math.abs(n.x)>TNW-1){n.x=Math.sign(n.x)*(TNW-1);r.vx*=-.4}if(n.z<TNZ-TND+1){n.z=TNZ-TND+1;r.vz*=-.4}if(n.z>TNZ+TNS-1){n.z=TNZ+TNS-1;r.vz*=-.4}
+  if(n.x<-TNW+1||n.x>AX1-1){n.x=clamp(n.x,-TNW+1,AX1-1);r.vx*=-.4}if(n.z<TNZ-TND+1){n.z=TNZ-TND+1;r.vz*=-.4}if(n.z>TNZ+TNS-1){n.z=TNZ+TNS-1;r.vz*=-.4}
   for(const b of boxes){if(!b.on||r.y-.86>=b.y1-.3||r.y+.5<b.y0)continue;const cx=clamp(n.x,b.x0,b.x1),cz=clamp(n.z,b.z0,b.z1),dx=n.x-cx,dz=n.z-cz,d2=dx*dx+dz*dz;if(d2<.64&&d2>1e-8){const d=Math.sqrt(d2);n.x+=dx/d*(.8-d);n.z+=dz/d*(.8-d);const vn=r.vx*dx/d+r.vz*dz/d;if(vn<0){r.vx-=1.5*vn*dx/d;r.vz-=1.5*vn*dz/d}}}
   const g=groundH(n.x,n.z)+.86;
   if(r.y<g){r.y=g;if(r.vy<-3.5){r.vy*=-.33;r.vx*=.72;r.vz*=.72;r.wx*=.65;r.wz*=.65;if(Math.hypot(me.x-n.x,me.z-n.z)<25)snd(110+Math.random()*40,.08,'sine',.07,60);puff(n.x,g-.7,n.z,0xb59a6a,3,.2,2,.4)}else{r.vy=0;r.gnd=true}}
@@ -1665,7 +1776,7 @@ function carCrashCheck(vx,vz,ax,az,dt){const c=carState(),sp=Math.hypot(vx,vz),l
   if(other){const k=imp*.9;other.kx=(other.kx||0)-nx*k;other.kz=(other.kz||0)-nz*k;other.kw=(other.kw||0)+(Math.random()<.5?-1:1)*imp*.3;other.stun=2+imp*.08;carDent(other.g,imp*.8);{const p=other.g.position;shatter(p.x+nx*1.2,p.y,p.z+nz*1.2,-nx,-nz,imp*.8,other.ci!=null?CARC[other.ci]:0xffffff)}if(other.name&&Math.hypot(me.x-other.g.position.x,me.z-other.g.position.z)<14)setTimeout(()=>toast(`${other.name}: HEY! My car!!`,1600),200)}}
 // shoved cars slide, spin and stop
 function upCarKnock(dt){for(const o of[...npcCars,...cars]){if(!o.kx&&!o.kz&&!o.kw)continue;const p=o.g.position;const f=Math.max(0,1-dt*2.2);p.x+=o.kx*dt;p.z+=o.kz*dt;o.g.rotation.y+=o.kw*dt;o.kx*=f;o.kz*=f;o.kw*=Math.max(0,1-dt*2.5);
-  p.x=clamp(p.x,-TNW+2,TNW-2);p.z=clamp(p.z,TNZ-TND+2,TNZ+TNS-2);if(o.P){o.x=p.x;o.z=p.z;o.a=o.g.rotation.y}if(Math.hypot(o.kx,o.kz)<.05&&Math.abs(o.kw)<.05){o.kx=o.kz=o.kw=0}carBox(o)}}
+  p.x=clamp(p.x,-TNW+2,AX1-2);p.z=clamp(p.z,TNZ-TND+2,TNZ+TNS-2);if(o.P){o.x=p.x;o.z=p.z;o.a=o.g.rotation.y}if(Math.hypot(o.kx,o.kz)<.05&&Math.abs(o.kw)<.05){o.kx=o.kz=o.kw=0}carBox(o)}}
 function carRepair(){const c=carState();c.dmg=0;c.wreck=0;c.smk=0;c.yaw=c.roll=c.wy=c.wr=0;const k=me.m.carK;if(k!=null&&k>=0){me.m.carK=-2;setDriveMesh(me.m,k)}for(const o of cars)for(const m of o.g.children)if(m.userData.r0){m.rotation.copy(m.userData.r0);m.userData.r0=null}}
 // NPC drivers: capybaras driving cars around the road loops, stopping for you
 const npcCars=[];
@@ -1682,14 +1793,14 @@ function upNpcCars(dt){upCarKnock(dt);upDebris(dt);for(const c of npcCars){if(c.
     const vx=tx-c.x,vz=tz-c.z,d=Math.hypot(vx,vz);if(d<2.2)c.i=(c.i+1)%c.P.length;else{const st=Math.min(d,c.sp*dt);c.x+=vx/d*st;c.z+=vz/d*st;const ta=Math.atan2(vx,vz);c.a+=wrap(ta-c.a)*Math.min(1,dt*5)}
     {const ox=c.x,oz=c.z-TNZ,d0=Math.hypot(ox,oz);if(d0<5.4&&d0>.01){c.x=ox/d0*5.4;c.z=TNZ+oz/d0*5.4}}c.g.position.set(c.x,groundH(c.x,c.z),c.z);c.g.rotation.y=c.a;carBox(c);c.cp.b.position.y=Math.sin(clock*9+c.x)*.02*Math.min(1,c.sp)}}
 let greetCD=0,cullT=0;
-function cullTown(){const cx=cam.position.x,cz=cam.position.z,F=150;for(const h of houses){const v=Math.hypot(h.x-cx,h.z-cz)<F;h.g.visible=v&&!h.lot;if(h.lg)h.lg.visible=v&&!!h.lot}for(const b of bldgs)b.g.visible=Math.hypot(b.x-cx,b.z-cz)<F+20;for(const n of npcs)n.m.g.visible=Math.hypot(n.x-cx,n.z-cz)<F;for(const c of npcCars)c.g.visible=Math.hypot(c.x-cx,c.z-cz)<F}
+function cullTown(){const cx=cam.position.x,cz=cam.position.z,F=150+110*(me&&me.skyK||0);for(const h of houses){const v=Math.hypot(h.x-cx,h.z-cz)<F;h.g.visible=v&&!h.lot;if(h.lg)h.lg.visible=v&&!!h.lot}for(const b of bldgs)b.g.visible=Math.hypot(b.x-cx,b.z-cz)<F+20;for(const n of npcs)n.m.g.visible=Math.hypot(n.x-cx,n.z-cz)<F;for(const c of npcCars)c.g.visible=Math.hypot(c.x-cx,c.z-cz)<F}
 function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);ragSay-=dt;let cvx=me.drive?(me.x-npcPX)/Math.max(dt,1e-3):0,cvz=me.drive?(me.z-npcPZ)/Math.max(dt,1e-3):0,spd=Math.hypot(cvx,cvz);if(spd>30){cvx=cvz=spd=0}npcPX=me.x;npcPZ=me.z;
   for(const n of npcs){const m=n.m;if(n.rag){upRag(n,dt,spd,cvx,cvz);continue}n.gc=Math.max(0,n.gc-dt);const dx=me.x-n.x,dz=me.z-n.z,d=Math.hypot(dx,dz);const near=d<1.9&&Math.abs(me.y-groundH(n.x,n.z))<2,watch=d<7&&Math.abs(me.y-groundH(n.x,n.z))<3;
     if(n.back&&!near){const tx=n.hx-n.x,tz=n.hz-n.z,l=Math.hypot(tx,tz);if(l<.3){n.back=false;n.x=n.hx;n.z=n.hz}else{const s=Math.min(1.7,l/dt);n.x+=tx/l*s*dt;n.z+=tz/l*s*dt;n.mv=1.7;n.a+=wrap(Math.atan2(tx,tz)-n.a)*Math.min(1,dt*8)}}
     else if(n.route&&!near){if(n.wait>0){n.wait-=dt;n.mv=0}else{const p=n.route[n.i],tx=p[0]-n.x,tz=p[1]-n.z,l=Math.hypot(tx,tz);if(l<.3){n.i=(n.i+1)%n.route.length;n.wait=.5+Math.random()*2}else{const s=1.7;n.x+=tx/l*s*dt;n.z+=tz/l*s*dt;n.mv=s;const ta=Math.atan2(tx,tz);let da=ta-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*8)}}}
     else{n.mv=0;const ta=(near||watch)?Math.atan2(dx,dz):(n.route?n.a:n.a0)+Math.sin(clock*.6+n.blink*2)*.9*(n.route?0:1);let da=ta-n.a;da=Math.atan2(Math.sin(da),Math.cos(da));n.a+=da*Math.min(1,dt*((near||watch)?5:1.5))}
     if(carHitNpc(n,spd,cvx,cvz,groundH(n.x,n.z)))continue;
-    if(d<1.1){if(me.drive){if(n.route){n.x-=dx/d*1.6;n.z-=dz/d*1.6}if(n.gc<=0){toast(`${n.name}: Hey, watch where you're driving!`,1500);n.gc=6}}else if(d>.01){me.x=n.x+dx/d*1.1;me.z=n.z+dz/d*1.1}}
+    if(d<1.1&&Math.abs(me.y-groundH(n.x,n.z))<3){if(me.drive){if(n.route){n.x-=dx/d*1.6;n.z-=dz/d*1.6}if(n.gc<=0){toast(`${n.name}: Hey, watch where you're driving!`,1500);n.gc=6}}else if(d>.01){me.x=n.x+dx/d*1.1;me.z=n.z+dz/d*1.1}}
     if(d<2.8&&!me.drive&&Math.abs(me.y)<2&&n.gc<=0&&greetCD<=0){toast(`${n.name}: ${n.lines[Math.floor(Math.random()*n.lines.length)]}`,2600);n.gc=14;greetCD=3.5;snd(780+Math.random()*200,.07,'triangle',.05)}
     m.g.position.set(n.x,groundH(n.x,n.z),n.z);m.g.rotation.y=n.a||0;n.ph+=dt*n.mv*1.6;const k=Math.min(1,n.mv/3),sw=Math.sin(n.ph)*.6*k;m.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?sw:-sw);m.b.position.y=Math.abs(Math.sin(n.ph))*.07*k;
     for(const e of m.eyes)e.scale.y=((clock+n.blink)%3.4)<.12?.15:1;n.tag.visible=d<(n.route?14:6)}}
@@ -1840,12 +1951,13 @@ hbuy.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b||!
 function hVisit(i){const h=houses[i];if(!h)return;if(me.drive){toast('Hop out of your car first!',1300);return}const dx=h.mx-h.x,dz=h.mz-h.z,l=Math.hypot(dx,dz)||1;me.x=h.mx+dx/l*2.2;me.z=h.mz+dz/l*2.2;me.y=groundH(me.x,me.z);me.a=yaw=Math.atan2(h.x-me.x,h.z-me.z);puff(me.x,1,me.z,0x7ee07e,12,.3,4,.6);rpToggle(false);h.seen=false;if(!hMine(h)&&!hTaken(h)){if(h.lot)hOpts(h);else hCard(h)}}
 function townAction(){if(townLatch)return;townLatch=true;
   if(townSpotAction())return;
-  if(me.drive){const c=me.drive;me.drive=null;setDriveMesh(me.m,-1);c.g.position.set(me.x,me.y,me.z);c.g.rotation.y=me.a;c.g.visible=true;c.sb.on=true;carBox(c);{const ca=Math.cos(me.a),sa=Math.sin(me.a),cx=me.x,cz=me.z;for(const [dx,dz] of[[ca*2.6,-sa*2.6],[-ca*2.6,sa*2.6],[-Math.sin(me.a)*3.4,-Math.cos(me.a)*3.4],[sa*3.4,ca*3.4],[ca*4,-sa*4],[-ca*4,sa*4]]){const x=cx+dx,z=cz+dz;if(Math.abs(x)>TNW-1||z<TNZ-TND+1||z>TNZ+TNS-1)continue;if(!boxes.some(b=>b.on&&b.y1>me.y+.5&&b.y0<me.y+2&&x>b.x0-.8&&x<b.x1+.8&&z>b.z0-.8&&z<b.z1+.8)){me.x=x;me.z=z;break}}}snd(300,.15,'triangle',.08);return}
+  if(me.drive){const c=me.drive;me.drive=null;setDriveMesh(me.m,-1);c.g.position.set(me.x,me.y,me.z);c.g.rotation.y=me.a;c.g.visible=true;c.sb.on=true;carBox(c);{const ca=Math.cos(me.a),sa=Math.sin(me.a),cx=me.x,cz=me.z;for(const [dx,dz] of[[ca*2.6,-sa*2.6],[-ca*2.6,sa*2.6],[-Math.sin(me.a)*3.4,-Math.cos(me.a)*3.4],[sa*3.4,ca*3.4],[ca*4,-sa*4],[-ca*4,sa*4]]){const x=cx+dx,z=cz+dz;if(x<-TNW+1||x>AX1-1||z<TNZ-TND+1||z>TNZ+TNS-1)continue;if(!boxes.some(b=>b.on&&b.y1>me.y+.5&&b.y0<me.y+2&&x>b.x0-.8&&x<b.x1+.8&&z>b.z0-.8&&z<b.z1+.8)){me.x=x;me.z=z;break}}}snd(300,.15,'triangle',.08);return}
+  {const p=nearPlane();if(p){boardPlane(p);return}}
   let best=null,bd=3.6;for(const c of cars)if(c.g.visible){const d=Math.hypot(me.x-c.g.position.x,me.z-c.g.position.z);if(d<bd){bd=d;best=c}}
   if(best){me.cv=null;me.drive=best;best.g.visible=false;best.sb.on=false;me.x=best.g.position.x;me.z=best.g.position.z;me.a=yaw=best.g.rotation.y;setDriveMesh(me.m,best.ci);toast('Vroom! Drive with WASD or the stick. Tap Fire to hop out.',2200);snd(120,.4,'sawtooth',.06,220);return}
   snd(500,.06,'triangle',.05);toast('Walk up to a car and tap Fire to drive it',1200)}
 function upTown(dt){const t=inTown();document.body.classList.toggle('intown',!!t);if(!t&&hCardI>=0)hCard(null);if(t)me.m.gun.visible=false;else if(me.drive){const c=me.drive;me.drive=null;setDriveMesh(me.m,-1);c.g.visible=true;c.sb.on=true}
-  if(!firing&&!kb.Enter)townLatch=false;
+  upAir(dt);if(!firing&&!kb.Enter)townLatch=false;
   for(const c of cars)if(!c.g.visible&&me.drive!==c&&!(c.rsp>0)){c.g.visible=true;c.sb.on=true}
   if(!t)return;
   upTown2(dt);
@@ -1861,6 +1973,76 @@ function upTown(dt){const t=inTown();document.body.classList.toggle('intown',!!t
   for(const p of jobPads)if(!me.drive&&Math.hypot(me.x-p.x,me.z-p.z)<1&&me.jobSel!==p.k){me.jobSel=p.k;dressJob(me.m,p.k);toast(p.k?`You're a ${p.n} now!`:'Job off',1400);snd(700,.1,'triangle',.08)}
   if(me.drive){me.vy=Math.min(me.vy,0)}
   {const names={};for(const id in net.remotes){const r=net.remotes[id];if(r.area==='lobby'&&r.hs>=0&&houses[r.hs]&&!houses[r.hs].npcOwner)names[r.hs]=r.name}for(const h of houses){const n=h.npcOwner||(h.i===myHouse?(save.nick||'Capy'):names[h.i]||'');if(n!==h.owner){h.owner=n;houseSign(h)}}}}
+
+/* ---------- flying ---------- */
+// While you fly, me.drive is the plane and me.sky is true. On the ground it rolls like a car; past take-off speed, Up lifts it off. In the air it cruises by itself.
+const flyKeys={dn:false};$('crouch').addEventListener('pointerdown',()=>{flyKeys.dn=true});for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>{flyKeys.dn=false});
+const flyh=document.createElement('div');flyh.id='flyh';flyh.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:20;display:none;pointer-events:none;background:rgba(43,29,18,.82);color:#fff8ec;border-radius:16px;padding:8px 16px;font:900 16px Nunito,sans-serif;text-align:center;white-space:nowrap';flyh.innerHTML='<div id="flyn"></div><div id="flyt" style="font-size:12px;opacity:.85"></div>';document.body.appendChild(flyh);
+{const st=document.createElement('style');st.textContent='body.touch #flyh{font-size:14px!important;padding:6px 12px!important}@media (min-height:521px){body.touch #flyh{bottom:auto!important;top:calc(env(safe-area-inset-top) + 222px)!important}}body.flying #crouch{left:auto!important;right:calc(env(safe-area-inset-right) + 22px)!important;bottom:calc(env(safe-area-inset-bottom) + 146px)!important;width:70px!important;height:70px!important;font-size:17px}body.flying #slide,body.flying #emo,body.flying #keyshelp,body.flying #bars{display:none!important}';document.head.appendChild(st)}
+const inField=(x,z)=>x>-TNW&&x<AX1&&z>TNZ-TND&&z<TNZ+TNS,onRunway=(x,z)=>Math.abs(x-RWX)<10&&z>TNZ-50&&z<TNZ+182;
+let flyLbl=null,flySeg=0,chuteM=null,skyFloor=null;
+function planeHome(p){p.rsp=0;p.g.position.set(p.home[0],0,p.home[1]);p.g.rotation.set(0,p.home[2],0);p.g.visible=true;p.sb.on=true;planeBox(p)}
+function nearPlane(){let best=null,bd=1e9;for(const p of planes){if(!p.g.visible||p.rsp>0)continue;const o=p.g.position,sn=Math.sin(p.g.rotation.y),cs=Math.cos(p.g.rotation.y),dx=me.x-o.x,dz=me.z-o.z,f=clamp(dx*sn+dz*cs,-p.K.L*.8,p.K.L*.8),d=Math.hypot(dx-sn*f,dz-cs*f);if(Math.abs(me.y-o.y)<3&&d<p.K.bd&&d<bd){bd=d;best=p}}return best}
+function boardPlane(p){me.cv=null;me.chute=false;me.drive=p;me.sky=true;p.g.visible=false;p.sb.on=false;const o=p.g.position;me.x=o.x;me.y=o.y;me.z=o.z;me.a=yaw=p.g.rotation.y;pitch=-.12;me.vy=0;me.crouch=false;me.slide=0;me.emoteT=0;me.fl={sp:0,vy:0,air:false,roll:0,pit:0,t:0,cd:0,hint:0};setDriveMesh(me.m,p.ci);
+  toast(touchMode?`${p.K.n}! Push the stick up to go fast, then hold Up to take off.`:`${p.K.n}! Hold W to go fast, then hold Space to take off.`,3400);snd(90,.7,'sawtooth',.06,260)}
+function leavePlane(){me.drive=null;me.sky=false;me.fl=null;me.vy=0;me.flying=false;setDriveMesh(me.m,-1);me.x=clamp(me.x,-TNW+1,AX1-1);me.z=clamp(me.z,TNZ-TND+3,TNZ+TNS-1)}
+function hopOutPlane(){const p=me.drive,f=me.fl;if(f.air){leavePlane();planeHome(p);me.chute=true;me.vy=3;toast('🪂 Parachute open! Your plane flies itself back to the airport.',2400);snd(700,.4,'sine',.08,300);return}
+  if(Math.abs(f.sp)>5){toast(touchMode?'Slow down first! Pull the stick back to brake.':'Slow down first! Hold S to brake.',1500);return}
+  const a=me.a;leavePlane();p.g.position.set(me.x,me.y,me.z);p.g.rotation.set(0,a,0);p.g.visible=true;p.sb.on=true;planeBox(p);const w=p.k===4?3.4:2.2,L=p.K.L+1.6,ca=Math.cos(a),sa=Math.sin(a),cx=me.x,cz=me.z;
+  for(const [r,q] of[[w,0],[-w,0],[w,-2],[-w,-2],[0,-L],[0,L]]){const x=cx+ca*r+sa*q,z=cz-sa*r+ca*q;if(!inField(x,z))continue;if(!boxes.some(b=>b.on&&b.y1>me.y+.5&&b.y0<me.y+2&&x>b.x0-.8&&x<b.x1+.8&&z>b.z0-.8&&z<b.z1+.8)){me.x=x;me.z=z;break}}snd(300,.15,'triangle',.08)}
+function crashPlane(nx,nz){const p=me.drive,imp=14;const car=me.m.car,x=me.x,y=me.y,z=me.z;if(car){breakParts(car,0,nx,nz,imp,true)}shatter(x,y+1,z,nx,nz,imp,PLANEC[p.k]);explosionFx(x,y+1.5,z,p.k===4?6:3.5);boom(.35,.6);shake=1.3;
+  leavePlane();p.g.visible=false;p.sb.on=false;p.rsp=6;me.x=clamp(me.x+nx*2,-TNW+1,AX1-1);me.z=clamp(me.z+nz*2,TNZ-TND+3,TNZ+TNS-1);me.vy=8;me.chute=true;toast('💥 Crash! You popped out with a parachute. A new plane is coming to the airport.',2800)}
+// what did the plane bump into? walls (nose, middle, wings, tail) or a building it would sink into
+function planeHit(K,y){const sn=Math.sin(me.a),cs=Math.cos(me.a),P=[[0,K.L*.8],[0,0],[0,-K.L*.7],[K.W*.8,0],[-K.W*.8,0]];
+  for(const [r,q] of P){const x=me.x+cs*r+sn*q,z=me.z-sn*r+cs*q,w=r?.3:.7,lo=y+(r?1.2:.5),hi=y+(r?1.6:K.cy+.8);for(const b of boxes){if(!b.on||hi<b.y0||lo>b.y1)continue;if(x>b.x0-w&&x<b.x1+w&&z>b.z0-w&&z<b.z1+w)return[x,z]}
+    for(const b of bldgs)if(Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3&&lo<b.y+b.top+.6&&hi>b.y)return[x,z];
+    for(const h of houses)if(!h.lot){const s=Math.abs(Math.sin(h.rot))>.5;if(Math.abs(x-h.x)<(s?h.D:h.W)/2&&Math.abs(z-h.z)<(s?h.W:h.D)/2&&lo<(h.y||0)+(h.big?11:8.6))return[x,z]}}return null}
+function flyMe(dt){const p=me.drive,K=p.K,f=me.fl;let ix=inp.x,th=-inp.y;if(kb.KeyA||kb.ArrowLeft)ix-=1;if(kb.KeyD||kb.ArrowRight)ix+=1;if(kb.KeyW||kb.ArrowUp)th+=1;if(kb.KeyS||kb.ArrowDown)th-=1;ix=clamp(ix,-1,1);th=clamp(th,-1,1);if(Math.abs(ix)<.12)ix=0;
+  const up=!!kb.Space||jumpHeld,dn=!!(kb.KeyC||kb.ShiftLeft||kb.ShiftRight)||flyKeys.dn;wantJump=wantSlide=false;me.crouch=false;me.mv=0;me.slide=0;me.emoteT=0;ads=scoped=false;f.t+=dt;f.cd-=dt;f.hint-=dt;
+  const fld=inField(me.x,me.z),fl=fld?floorAt(me.x,me.z,me.y,1):0,x0=me.x,z0=me.z;
+  if(!f.air){const tg=th>.1?K.max*th:th<-.1?-5:0,rate=th>.1?K.acc:th<-.1&&f.sp>0?16:5;f.sp+=clamp(tg-f.sp,-rate*dt,rate*dt);me.a-=ix*1.5*clamp(Math.abs(f.sp)/5,.25,1)*Math.sign(f.sp||1)*dt*(f.sp>K.vr?.5:1);f.roll*=Math.max(0,1-dt*6);
+    if(up&&f.sp>=K.vr){f.air=true;f.vy=4;f.t=0;toast(touchMode?'Up, up and away! Hold Down to come back and land.':'Up, up and away! Hold C to come back down and land.',2600);snd(300,.6,'sine',.08,700)}
+    else if(up&&f.hint<=0){f.hint=2.5;toast(touchMode?'Faster! Push the stick up to speed up first.':'Faster! Hold W to speed up first.',1300)}
+    if(me.y>fl+.4){f.air=true;f.vy=0;f.sp=Math.max(f.sp,K.min*.7)}else{me.y=fl;f.vy=0}}
+  else{const tg=th>.1?K.cruise+(K.max-K.cruise)*th:th<-.1?K.min:K.cruise;f.sp+=clamp(tg-f.sp,-9*dt,8*dt);let tv=up?K.climb:dn?-K.climb*.8:0;if(me.y>FLYTOP-8)tv=Math.min(tv,(FLYTOP-me.y)*1.2);
+    // stay above the trees (and the lobby and mine roofs) outside the town and airport
+    if(!fld){const lo=me.z<TNZ-TND-4?24:10;if(me.y<lo)tv=Math.max(tv,10)}
+    if(fld)tv=Math.max(tv,-1.8-Math.max(0,me.y-fl)*.7);// flare: ease off just above the ground
+    f.vy+=(tv-f.vy)*Math.min(1,dt*2.4);f.roll+=(ix*.65-f.roll)*Math.min(1,dt*4);me.a-=ix*K.turn*dt;
+    // turn back gently at the edge of the map
+    const mx=(AX1-TNW)/2,mz=TNZ+(TNS-TND)/2;if(me.x<-TNW-45||me.x>AX1+45||me.z<TNZ-TND-55||me.z>TNZ+TNS+50){const d=wrap(Math.atan2(mx-me.x,mz-me.z)-me.a);me.a+=clamp(d,-1,1)*2.2*dt;f.roll+=(-clamp(d,-1,1)*.6-f.roll)*Math.min(1,dt*4);if(f.hint<=0){f.hint=5;toast('Turning back to Capy Town!',1300)}}
+    me.y+=f.vy*dt;if(fld&&me.y<=fl){me.y=fl;f.air=false;const v=f.vy;f.vy=0;puff(me.x,fl+.2,me.z,0xe8e0d0,6,.3,2,.5);snd(140,.15,'triangle',.1);if(f.t>4)toast(v<-6?'Bump! Bouncy landing.':onRunway(me.x,me.z)?'🛬 Perfect runway landing!':'Landed!',1700)}}
+  me.x=clamp(me.x+Math.sin(me.a)*f.sp*dt,-TNW-70,AX1+70);me.z=clamp(me.z+Math.cos(me.a)*f.sp*dt,TNZ-TND-80,TNZ+TNS+75);if(!f.air){me.x=clamp(me.x,-TNW+2,AX1-2);me.z=clamp(me.z,TNZ-TND+3,TNZ+TNS-2);if(Math.abs(f.sp)>9&&Math.hypot(me.x-x0,me.z-z0)<Math.abs(f.sp)*dt*.5)f.sp*=.5}
+  f.pit+=((f.air?clamp(-f.vy/26,-.4,.32):0)-f.pit)*Math.min(1,dt*4);me.vy=0;me.grounded=!f.air;me.flying=false;me.pitch=0;
+  const h=fld?planeHit(K,me.y):null;if(h){const dx=x0-me.x,dz=z0-me.z,l=Math.hypot(dx,dz)||1;if(Math.abs(f.sp)>10||f.air){crashPlane(dx/l,dz/l);return}me.x=x0;me.z=z0;f.sp*=-.4;if(f.cd<=0){f.cd=.8;snd(110,.15,'triangle',.1);toast('Bonk! Back up and steer around it.',1200)}}
+  if(p.k!==4&&f.air&&Math.random()<dt*7)puff(me.x-Math.sin(me.a)*4,me.y+1.6,me.z-Math.cos(me.a)*4,0xffffff,1,.22,.3,1.1);
+  // camera swings round behind the plane; dragging looks around for a moment
+  yaw+=wrap(me.a-yaw)*Math.min(1,dt*2.6);pitch+=(-.14-pitch)*Math.min(1,dt*1.2);
+  if((flySeg-=dt)<=0){flySeg=.16;const r=Math.abs(f.sp)/K.max;snd((p.k===4?150:62)+r*(p.k===4?170:58),.2,p.k===4?'triangle':'sawtooth',.012+r*.014)}
+  if(firing||kb.Enter){if(!townLatch){townLatch=true;hopOutPlane()}}}
+// sit the pilot in the cockpit, tilt the whole plane, spin the propeller (you and other players)
+function planePose(f,dt){const k=f.m.carK,m=f.m;if(!(k>=20&&planes[k-20]&&m.car)){if(m.inPlane){m.inPlane=false;m.g.rotation.order='XYZ';m.g.rotation.x=m.g.rotation.z=0;m.b.position.z=0}return}
+  const K=planes[k-20].K,mine=f===me&&me.fl,e=Math.min(1,dt*10);m.inPlane=true;f.pR=mine?me.fl.roll:(f.pR||0)+((f.fr||0)-(f.pR||0))*e;f.pP=mine?me.fl.pit:(f.pP||0)+((f.fp||0)-(f.pP||0))*e;
+  m.g.rotation.order='YXZ';m.g.rotation.set(f.pP,f.a,f.pR);m.b.position.set(0,K.seat[0],K.seat[1]);m.b.rotation.x=0;m.legs.forEach(l=>{l.rotation.x=0});
+  const sp=mine?Math.abs(me.fl.sp):f.y>.4?25:(f.mv||0),u=m.car.userData;for(const s of u.spin)s.rotation.z+=dt*(5+Math.min(sp,14)*1.6);if(u.disc)u.disc.visible=sp>6}
+{const _a=animF;animF=function(f,dt){_a(f,dt);planePose(f,dt)}}
+// runs in town every frame: respawns, parachute, terminal bits, labels
+function upAir(dt){const t=inTown(),fly=!!(t&&me.drive&&me.drive.plane);
+  if(!t){AIR.visible=false;for(const p of planes)if(me.drive!==p)p.g.visible=false;me.chute=false}
+  else{const seen=cam.position.x>-70||me.y>25;AIR.visible=seen;for(const p of planes){if(p.rsp>0){p.rsp-=dt;if(p.rsp<=0)planeHome(p);continue}if(me.drive===p)continue;p.sb.on=true;p.g.visible=Math.hypot(p.g.position.x-cam.position.x,p.g.position.z-cam.position.z)<190+me.y}
+    if(AIR.visible){for(const b of bags){b.a+=dt*.35;b.q.position.set(b.cx+Math.cos(b.a)*2.3,.56,b.cz+Math.sin(b.a)*2.3);b.q.rotation.y=-b.a+PI/2}towerCab.visible=!(me.y>14&&me.y<19&&Math.hypot(me.x-204,me.z-TNZ-22)<5);// out of the camera's way on the balcony
+    for(const b of airBeacons)b.visible=clock%1.4<.7;if(apBoard&&me.x>150){const k=Math.floor(clock/6);if(k!==apBoard.k){apBoard.k=k;drawDepartures(k)}}}
+    const np=!me.drive&&nearPlane();if(np&&!upAir.near)toast('Tap Fire to fly this plane!',1700);upAir.near=!!np;
+    if(me.chute){me.vy=Math.max(me.vy,-5);if(!chuteM){chuteM=new R.Group();scene.add(chuteM);const dm=mesh(new R.SphereGeometry(2.2,20,8,0,PI*2,0,PI/2.2),new R.MeshStandardMaterial({color:lin(0xff7a1a),side:R.DoubleSide,roughness:.8}),0,3.6,0,chuteM);dm.scale.y=.7;for(let i=0;i<6;i++){const a=i/6*PI*2,c=cyl(.02,.02,3.4,0xffffff,Math.cos(a)*1.05,2.5,Math.sin(a)*1.05,chuteM,false,4);c.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}}if(me.grounded&&me.vy<=0){me.chute=false;toast('Safe landing!',1200)}}}
+  if(chuteM){chuteM.visible=!!me.chute;if(me.chute){chuteM.position.set(me.x,me.y+1.2,me.z);chuteM.rotation.z=Math.sin(clock*1.6)*.08}}
+  me.skyK=(me.skyK||0)+((fly?clamp(me.y/22,0,1):me.chute?clamp(me.y/22,0,1):0)-(me.skyK||0))*Math.min(1,dt*2);
+  if(!skyFloor){skyFloor=mesh(new R.PlaneGeometry(1100,1100),new R.MeshStandardMaterial({color:lin(0x4a8a38),roughness:1}),70,-1.2,TNZ+66,scene,false);skyFloor.rotation.x=-PI/2}skyFloor.visible=t&&me.y>3;
+  if(flyLbl!==fly){flyLbl=fly;document.body.classList.toggle('flying',fly);flyh.style.display=fly?'block':'none';$('jump').textContent=fly?'Up':'Jump';$('crouch').textContent=fly?'Down':'Crouch';$('fire').textContent=fly?'Get out':'Fire'}
+  if(fly&&me.fl){const f=me.fl,n=`✈️ ${Math.round(Math.abs(f.sp)*8)} km/h · ${Math.round(me.y*3)} m up`,h=touchMode?(f.air?'Stick steers · Up / Down buttons':'Stick up = speed · hold Up to take off'):f.air?'A/D turn · Space up · C down · W/S speed · Enter parachute':'W speed · A/D steer · S brake · Space take off · Enter get out';if($('flyn').textContent!==n)$('flyn').textContent=n;if($('flyt').textContent!==h)$('flyt').textContent=h}}
+function drawDepartures(k){const g=apBoard.c.getContext('2d'),D=['Orange Island','Mandarin Mtn','Hot Spring Bay','Lemon Lagoon','Campfire Woods','Capy Beach','Melon Valley'],S=[['ON TIME','#7dff8a'],['BOARDING','#ffd84a'],['NAPPING','#8fd0ff'],['ON TIME','#7dff8a'],['SNACK STOP','#ff9f6a']];g.fillStyle='#10131a';g.fillRect(0,0,512,256);g.fillStyle='#ffc83d';g.font='900 30px Nunito, sans-serif';g.textAlign='left';g.fillText('✈ DEPARTURES',18,40);g.font='800 24px Nunito, sans-serif';
+  for(let i=0;i<5;i++){const n=(k+i)%7,s=S[(k*2+i)%5];g.fillStyle='#fff8ec';g.fillText('CA'+(101+n*7),18,84+i*38);g.fillText(D[n],110,84+i*38);g.fillStyle=s[1];g.fillText(s[0],345,84+i*38)}apBoard.t.needsUpdate=true}
+function goAirport(){if(document.activeElement)document.activeElement.blur();// so Enter in the plane doesn't press the button again
+  if(me.drive){if(me.drive.plane)toast('You are already flying! Tap Fire to get out first.',1600);else toast('Hop out of your car first!',1300);return}for(const p of planes)if(!(p.rsp>0))planeHome(p);me.chute=false;me.x=216;me.z=TNZ+11;me.y=0;me.vy=0;me.a=yaw=PI/2;puff(me.x,1,me.z,0xffffff,14,.3,4,.6);toast('Welcome to Capy Airport! Walk up to a plane and tap Fire to fly it.',2800)}
 
 /* ---------- save ---------- */
 const SAVEK='capyClashSave';
@@ -2175,7 +2357,7 @@ function floorAt(x,z,y,r){let h=0;for(const b of boxes){if(!b.on)continue;if(x>b
 function moveF(f,vx,vz,dt){const dv=f===me&&f.drive?carDrive(vx,vz,dt):null;if(dv){vx=dv[0];vz=dv[1]}const x0=f.x,z0=f.z;f.x+=vx*dt;f.z+=vz*dt;f.mv=Math.hypot(vx,vz);const r=dv?1.6:.72;
   for(const b of boxes){if(!b.on)continue;if(f.y>=b.y1-.45||f.y+2<b.y0)continue;const cx=clamp(f.x,b.x0,b.x1),cz=clamp(f.z,b.z0,b.z1);const dx=f.x-cx,dz=f.z-cz,d2=dx*dx+dz*dz;
     if(d2<r*r){if(d2>1e-8){const d=Math.sqrt(d2);f.x+=dx/d*(r-d);f.z+=dz/d*(r-d)}else{const l=f.x-b.x0,rr=b.x1-f.x,t=f.z-b.z0,bt=b.z1-f.z,m=Math.min(l,rr,t,bt);if(m===l)f.x=b.x0-r;else if(m===rr)f.x=b.x1+r;else if(m===t)f.z=b.z0-r;else f.z=b.z1+r}}}
-  if(f.area==='lobby'){if(f.z>FZ-FR-12){const dx=f.x,dz=f.z-FZ,d=Math.hypot(dx,dz);if(d>FR){f.x=dx/d*FR;f.z=FZ+dz/d*FR}}else if(f.z>MZ+MD+5){f.x=clamp(f.x,-TNW+.8,TNW-.8);f.z=clamp(f.z,TNZ-TND+.8,TNZ+TNS-.8)}else if(f.z>LZ+LD+5){f.x=clamp(f.x,-MW+.8,MW-.8);f.z=clamp(f.z,MZ-MD+.8,MZ+MD-.8)}else{f.x=clamp(f.x,-LW+.8,LW-.8);f.z=clamp(f.z,LZ-LD+.8,LZ+LD-.8)}}else{f.x=clamp(f.x,MB[0]+.8,MB[2]-.8);f.z=clamp(f.z,MB[1]+.8,MB[3]-.8)}
+  if(f.area==='lobby'){if(f.z>FZ-FR-12){const dx=f.x,dz=f.z-FZ,d=Math.hypot(dx,dz);if(d>FR){f.x=dx/d*FR;f.z=FZ+dz/d*FR}}else if(f.z>MZ+MD+5){f.x=clamp(f.x,-TNW+.8,AX1-.8);f.z=clamp(f.z,TNZ-TND+.8,TNZ+TNS-.8)}else if(f.z>LZ+LD+5){f.x=clamp(f.x,-MW+.8,MW-.8);f.z=clamp(f.z,MZ-MD+.8,MZ+MD-.8)}else{f.x=clamp(f.x,-LW+.8,LW-.8);f.z=clamp(f.z,LZ-LD+.8,LZ+LD-.8)}}else{f.x=clamp(f.x,MB[0]+.8,MB[2]-.8);f.z=clamp(f.z,MB[1]+.8,MB[3]-.8)}
   const fl=floorAt(f.x,f.z,f.y,r);f.vy-=24*dt;f.y+=f.vy*dt;if(f.y<=fl){if(f.vy<-9&&f===me)snd(160,.08,'sine',.08);f.y=fl;f.vy=0}f.grounded=f.y<=fl+.01;if(dv)carCrashCheck(vx,vz,(f.x-x0)/dt,(f.z-z0)/dt,dt)}
 const _alt={};function altTex(k){if(_alt[k])return _alt[k];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle=k===2?'#d8322a':'#ffc83d';x.strokeStyle='#2b1d12';x.lineWidth=8;x.beginPath();x.arc(48,48,40,0,PI*2);x.fill();x.stroke();
   x.fillStyle=k===2?'#fff8ec':'#2b1d12';x.font='900 64px Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(k===2?'!':'?',48,52);const t=new R.CanvasTexture(c);t.encoding=R.sRGBEncoding;return _alt[k]=t}
@@ -2202,7 +2384,7 @@ function onRemote(p){const s=p.presence||{};if(p.kind!=='viewer'||p.isMe&&p.same
     const sc=SCARVES[clamp(num(s.c)|0,0,SCARVES.length-1)];
     r=newFighter('remote',nick,{fur:0xc4743f,dk:0xb0613a,snt:0xaa5a35,shells:false,mandarin:true,scarf:sc},{peer:p.peer,kit:['pistol'],tx:0,ty:0,tz:0,ta:0,lastF:num(s.f)});
     buildGun(r.m,'pistol');r.tag.material.map.dispose();r.m.g.remove(r.tag);r.tag=makeTag(nick,'#a8e0ff');r.m.g.add(r.tag);net.remotes[p.peer]=r;r.x=num(s.x);r.y=num(s.y);r.z=num(s.z);feed('',nick+' is here','join')}
-  r.tx=s.pl===2?clamp(num(s.x),-200,200):clamp(num(s.x),-130,130);r.ty=clamp(num(s.y),0,s.pl===2?40:8);r.tz=s.pl===2?clamp(num(s.z),LZ-LD,FZ+FR+2):clamp(num(s.z),-130,130);r.ta=num(s.a);r.pitch=clamp(num(s.p),-1,1);r.hp=clamp(num(s.hp,100),0,100);r.arm=clamp(num(s.ar),0,200);r.qp=s.pl===2?num(s.qp,-1)|0:-1;
+  r.fp=clamp(num(s.pt),-1,1);r.fr=clamp(num(s.rl),-1,1);r.tx=s.pl===2?clamp(num(s.x),-240,380):clamp(num(s.x),-130,130);r.ty=clamp(num(s.y),0,s.pl===2?90:8);r.tz=s.pl===2?clamp(num(s.z),LZ-LD,FZ+FR+2):clamp(num(s.z),-130,130);r.ta=num(s.a);r.pitch=clamp(num(s.p),-1,1);r.hp=clamp(num(s.hp,100),0,100);r.arm=clamp(num(s.ar),0,200);r.qp=s.pl===2?num(s.qp,-1)|0:-1;
   r.area=s.pl===2?'lobby':(s.mo==='duel'||s.mo==='squad'||s.mo==='rush')?s.mo:'brawl';r.team=s.tm===0||s.tm===1?s.tm:-1;r.crouch=!!s.cr;dressWings(r.m,s.pw==='fly');r.flying=!!s.fl;if(Array.isArray(s.ut)&&s.ut.length===8){const sq=num(s.ut[0]);if(r.lastU===undefined)r.lastU=sq;else if(sq!==r.lastU){r.lastU=sq;const u=UKEYS[num(s.ut[1])|0];if(u&&u!=='heal'&&r.area===area&&live()){const v=s.ut.slice(2).map(x=>clamp(num(x),-400,400));spawnUtil(u,new R.Vector3(v[0],v[1],v[2]),new R.Vector3(v[3],v[4],v[5]),r,true)}}}{const ei=num(s.em,-1);if(EMOTES[ei]){r.emote=EMOTES[ei][0];r.emoteT=.6}else r.emoteT=0}r.slide=s.sl?.3:0;r.mt=num(s.mt,0);r.bs=Array.isArray(s.bs)?s.bs:null;
   r.vote=typeof s.mv==='string'&&MAPS[s.mv]?s.mv:null;r.ready=!!s.rdy;r.rs=Array.isArray(s.rs)?s.rs:null;r.ta=Array.isArray(s.ta)?s.ta:null;
   r.kills=clamp(num(s.k)|0,0,9999);const wk=typeof s.w==='string'&&WEAP[s.w]?s.w:'pistol';r.m.skin=typeof s.sk==='string'&&SKINS[s.sk]?s.sk:'';if(r.w!==wk||r.m.gunKey!==wk+'|'+r.m.skin){r.w=wk;r.kit=[wk];buildGun(r.m,wk)}
@@ -2242,7 +2424,7 @@ function upPuppet(b,dt){const k=Math.min(1,dt*12);if(Math.hypot(b.tx-b.x,b.tz-b.
 function dropRemote(peer){const r=net.remotes[peer];if(!r)return;scene.remove(r.m.g);fighters.splice(fighters.indexOf(r),1);delete net.remotes[peer];feed('',r.name+' left','join')}
 function sendPresence(dt,force){if(!net.room)return;net.sendT-=dt;if(net.sendT>0&&!force)return;net.sendT=.1;
   const r2=v=>Math.round(v*100)/100;const pl=inArena()&&state==='play'?1:area==='lobby'&&me&&state!=='menu'?2:0;const inGame=pl===1;
-  const s=pl?{jb:me&&area==='lobby'?me.jobSel||'':'',c1:me&&me.m&&me.m.champK?1:0,dv:me&&me.drive?me.drive.ci:-1,it:me&&area==='lobby'?me.item||'':'',hs:area==='lobby'?myHouse:-1,hv:area==='lobby'&&myHouse>=0&&houses[myHouse]?(houses[myHouse].v|0)*16+(houses[myHouse].c|0):-1,qp:area==='lobby'&&me&&me.qp>=0?me.qp:-1,pl,nk:save.nick,c:save.color|0,x:r2(me.x),y:r2(me.y),z:r2(me.z),a:r2(me.a),p:r2(pitch),hp:Math.round(me.hp),ar:Math.round(me.arm),al:me.alive?1:0,w:me.w,gr:seen(),k:me.kills,d:net.d,kb:net.kb,f:net.f,h:net.hits,sk:skinOf(me.w),pw:pw()||'',fl:me.flying?1:0,em:me.emoteT>0?EMI[me.emote]:-1,ut:net.ut||null,cr:me.crouch?1:0,sl:me.slide>0?1:0,bs:null,mt:null}:{pl:0,nk:save.nick,bs:null,h:null};
+  const s=pl?{jb:me&&area==='lobby'?me.jobSel||'':'',c1:me&&me.m&&me.m.champK?1:0,dv:me&&me.drive?me.drive.ci:-1,pt:me&&me.fl?r2(me.fl.pit):0,rl:me&&me.fl?r2(me.fl.roll):0,it:me&&area==='lobby'?me.item||'':'',hs:area==='lobby'?myHouse:-1,hv:area==='lobby'&&myHouse>=0&&houses[myHouse]?(houses[myHouse].v|0)*16+(houses[myHouse].c|0):-1,qp:area==='lobby'&&me&&me.qp>=0?me.qp:-1,pl,nk:save.nick,c:save.color|0,x:r2(me.x),y:r2(me.y),z:r2(me.z),a:r2(me.a),p:r2(pitch),hp:Math.round(me.hp),ar:Math.round(me.arm),al:me.alive?1:0,w:me.w,gr:seen(),k:me.kills,d:net.d,kb:net.kb,f:net.f,h:net.hits,sk:skinOf(me.w),pw:pw()||'',fl:me.flying?1:0,em:me.emoteT>0?EMI[me.emote]:-1,ut:net.ut||null,cr:me.crouch?1:0,sl:me.slide>0?1:0,bs:null,mt:null}:{pl:0,nk:save.nick,bs:null,h:null};
   if(pl){s.mv=pl===1&&me.vote?me.vote:null;s.rdy=pl===1&&me.ready?1:0;s.mo=pl===1?mode:null;s.tm=pl===1&&rd?me.team:-1;s.rs=null;s.ta=null}
   if(pl===2){s.h=null;s.kb=''}
   if(pl===1&&rd&&amHost()){s.rs=[rd.sc[0],rd.sc[1],rd.n,PH.indexOf(rd.ph),Math.round(rd.t*10)/10,MAPKEYS.indexOf(rd.map),rd.size,rd.counts||MAPKEYS.map(()=>0)];s.ta=rd.ta}
@@ -2363,7 +2545,7 @@ function holdItem(m,k){if(m.itemK===k)return;m.itemK=k;if(m.item){m.b.remove(m.i
   else if(k==='teddy'){sph(.22,0xb07a3f,0,.25,0,g,false);sph(.16,0xb07a3f,0,.55,0,g,false);for(const s of[-1,1])sph(.06,0xb07a3f,s*.12,.68,0,g,false)}
   else if(k==='coffee'){cyl(.12,.1,.32,0xffffff,0,.2,0,g,false,10);cyl(.125,.125,.05,0x8a5a32,0,.38,0,g,false,10)}}
 const rpb=document.createElement('div');rpb.id='rpb';rpb.style.cssText='position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:31;display:none;flex-direction:column;gap:8px';document.body.appendChild(rpb);
-const RPBTN=[['job','👔','Jobs'],['it','🎈','Items'],['car','🚗','Car'],['home','🏠','Home'],['deco','🛋️','Decorate'],['night','🌙','Time']];
+const RPBTN=[['job','👔','Jobs'],['it','🎈','Items'],['car','🚗','Car'],['air','✈️','Airport'],['home','🏠','Home'],['deco','🛋️','Decorate'],['night','🌙','Time']];
 rpb.innerHTML=RPBTN.map(([k,e,t])=>`<button data-rq="${k}" title="${t}" style="width:58px;height:58px;border:0;border-radius:18px;background:rgba(255,248,236,.94);color:#2b1d12;cursor:pointer;box-shadow:0 3px 0 rgba(43,29,18,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:900 10px Nunito,sans-serif"><span style="font-size:24px;line-height:26px">${e}</span>${t}</button>`).join('');
 const rpp=document.createElement('div');rpp.id='rpp';rpp.style.cssText='position:fixed;left:80px;top:50%;transform:translateY(-50%);z-index:31;display:none;width:290px;max-height:76vh;overflow:auto;background:rgba(255,248,236,.97);color:#2b1d12;border-radius:18px;padding:12px;font:800 13px Nunito,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25)';document.body.appendChild(rpp);{const st=document.createElement('style');st.textContent='@media (max-height:520px){#rpb{top:8px!important;left:50%!important;transform:translateX(-50%)!important;flex-direction:row!important;gap:6px!important}#rpb button{width:48px!important;height:46px!important;border-radius:14px!important}#rpb button span{font-size:20px!important;line-height:22px!important}#rpp{top:62px!important;left:50%!important;transform:translateX(-50%)!important;max-height:calc(100vh - 74px)!important}}';document.head.appendChild(st)}
 const rpBtn=(d,t,on)=>`<button data-rp="${d}" style="margin:3px;width:126px;padding:10px 6px;border:0;border-radius:12px;font:900 13px Nunito,sans-serif;cursor:pointer;background:${on?'#ffc83d':'#eadfcf'};color:#2b1d12">${t}</button>`;
@@ -2384,6 +2566,8 @@ function rpToggle(on,sec){sec=sec||rpSec||'job';const o=on===undefined?(rpp.styl
 function rpDo(a,v){snd(700,.06,'triangle',.07);
   if(a==='job'){me.jobSel=v||'';dressJob(me.m,me.jobSel);toast(v?`You're a ${JOBS.find(j=>j[0]===v)[1]} now!`:'You are a citizen',1300)}
   else if(a==='it'){me.item=v||'';holdItem(me.m,me.item)}
+  else if(a==='air')goAirport();
+  else if((a==='car'||a==='home')&&me.drive&&me.drive.plane)toast('You are in a plane! Tap Fire to get out first.',1600);
   else if(a==='car'){if(me.drive){carRepair();toast('🔧 Good as new! Your car is fixed.',1500)}else{let best=null,bd=1e9;for(const c of cars){const d=Math.hypot(c.g.position.x-me.x,c.g.position.z-me.z);if(c.g.visible&&d<bd){bd=d;best=c}}
     if(best){const ca=Math.cos(me.a),sa=Math.sin(me.a);best.g.position.set(me.x+ca*3,groundH(me.x+ca*3,me.z-sa*3),me.z-sa*3);best.g.rotation.y=me.a;carBox(best);puff(best.g.position.x,1,best.g.position.z,0xffffff,14,.3,3,.6);toast('Your car is here! Tap Fire next to it to drive.',1800)}}}
   else if(a[0]==='d'&&a!=='dummy'){decoDo(a,v)}
@@ -2401,10 +2585,11 @@ function upRP(){if(cleanSave.msg&&me&&state==='lobby'){if(cleanSave.msg===1)clea
 
 /* ---------- Capy Town forest: a thick forest all around the town + little woods inside ---------- */
 function plantForest(){try{realTown()}catch(e){console.warn('realTown',e)}const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(4242);const X0=-TNW,X1=TNW,Z0=TNZ-TND,Z1=TNZ+TNS;
-  {const fl=mesh(new R.PlaneGeometry(TNW*2+200,TND+TNS+110),new R.MeshStandardMaterial({map:canvasTex('#4f8f3c',['#3f7a30','#5a9a44','#376b2a'],160,20,14),roughness:1}),0,-.3,TNZ+(TNS-TND)/2+35,scene,false);fl.rotation.x=-PI/2;fl.receiveShadow=true}
+  {const fl=mesh(new R.PlaneGeometry(TNW*2+340,TND+TNS+110),new R.MeshStandardMaterial({map:canvasTex('#4f8f3c',['#3f7a30','#5a9a44','#376b2a'],160,20,14),roughness:1}),70,-.3,TNZ+(TNS-TND)/2+35,scene,false);fl.rotation.x=-PI/2;fl.receiveShadow=true}
   const P=[];// [x,z,scale,type]
   const out=(x,z)=>x<X0-2||x>X1+2||z<Z0-2||z>Z1+2;
-  for(let i=0;i<6000&&P.length<1500;i++){const x=X0-95+rnd()*(X1-X0+190),z=Z0-18+rnd()*(Z1-Z0+95);if(!out(x,z))continue;const d=Math.max(X0-x,x-X1,Z0-z,z-Z1);if(z<Z0&&d>16)continue;P.push([x,z,.9+rnd()*.9+Math.min(.6,d/80),rnd()<.62?0:1])}
+  let nP=0;for(let i=0;i<6000&&nP<1500;i++){const x=X0-95+rnd()*(X1-X0+190),z=Z0-18+rnd()*(Z1-Z0+95);if(!out(x,z))continue;const d=Math.max(X0-x,x-X1,Z0-z,z-Z1);if(z<Z0&&d>16)continue;const t=[x,z,.9+rnd()*.9+Math.min(.6,d/80),rnd()<.62?0:1];nP++;if(x<X1)P.push(t)}
+  {const r2=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(9191);for(let i=0,n=0;i<4000&&n<520;i++){const x=X1+r2()*(AX1-X1+90),z=Z0-18+r2()*(Z1-Z0+95);if(x<AX1+3&&z>Z0-3&&z<Z1+3)continue;n++;P.push([x,z,.9+r2()*1.1,r2()<.62?0:1])}}
   // little woods inside town: clumps on open grass, away from roads, buildings and houses
   const RX=[-130,-52,0,52,130],RZ=[0,74,118,162].map(z=>TNZ+z);const near=(x,z)=>{if(RX.some(r=>Math.abs(x-r)<7)||RZ.some(r=>Math.abs(z-r)<7))return true;if(Math.abs(x)<16&&Math.abs(z-TNZ)<16)return true;
     for(const b of boxes)if(x>b.x0-3&&x<b.x1+3&&z>b.z0-3&&z<b.z1+3)return true;for(const h of houses)if(Math.hypot(h.x-x,h.z-z)<11)return true;for(const b of bldgs)if(Math.hypot(b.x-x,b.z-z)<(b.r||16))return true;return false};
@@ -2658,6 +2843,7 @@ let tpSave=0;function update(dt){clock+=dt;if(me&&state==='play'&&!document.hidd
   // me
   const D=me;if(!D.alive){if(!rd){D.respawnT-=dt;if(D.respawnT<=0)respawn(D)}}
   else if(rd&&(rd.ph==='count'||rd.ph==='prep')){me.mv=0;me.a=yaw;me.pitch=pitch}
+  else if(me.drive&&me.drive.plane&&me.fl)flyMe(dt);
   else{let ix=inp.x,iy=inp.y;if(kb.KeyA||kb.ArrowLeft)ix-=1;if(kb.KeyD||kb.ArrowRight)ix+=1;if(kb.KeyW||kb.ArrowUp)iy-=1;if(kb.KeyS||kb.ArrowDown)iy+=1;let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}
     const fx_=Math.sin(yaw),fz_=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);if(ads&&(WEAP[me.w].melee||me.rl>0||WEAP[me.w].scope))ads=false;const sp=(me.drive?2.7:1)*5.6*(me.w==='minigun'?.75:1)*(worn().includes('boots')?1.06:1)*(worn().includes('snowboots')?1.04:1)*(pw()==='speed'?1.25:1)*(scoped?.5:ads?.65:1);
     if(me.grounded){me.dj=false;me.fuel=Math.min(3,(me.fuel??3)+dt*1.2)}
@@ -2772,7 +2958,7 @@ let last=performance.now();
 function frame(now){requestAnimationFrame(frame);if(escOn){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);
   const port=innerWidth<innerHeight;
   if(me){const cp=Math.cos(pitch),fx_=Math.sin(yaw)*cp,fy=Math.sin(pitch),fz_=Math.cos(yaw)*cp,rx=-Math.cos(yaw),rz=Math.sin(yaw);
-    const fp=inArena()&&me.alive&&state!=='over'&&!(me.emoteT>0),lob=area==='lobby';const low=me.slide>0?.62:me.crouch?.74:1;camH+=((scoped||fp?1.75:lob?2.2:2.6)*low-camH)*Math.min(1,dt*10);const tg=specTarget();const head=new R.Vector3(tg.x,tg.y+camH,tg.z);const dist=scoped||fp?.01:lob?(port?6.6:5.9):(port?6.2:5.4),side=scoped||fp?0:lob?0:(port?.85:1.35);
+    const fp=inArena()&&me.alive&&state!=='over'&&!(me.emoteT>0),lob=area==='lobby';const low=me.slide>0?.62:me.crouch?.74:1;camH+=((scoped||fp?1.75:lob?2.2:2.6)*low-camH)*Math.min(1,dt*10);const pl=me.fl&&me.drive&&me.drive.plane?me.drive.K:null;const tg=specTarget();const head=new R.Vector3(tg.x,tg.y+(pl?pl.ch:camH),tg.z);const dist=scoped||fp?.01:pl?pl.cam:lob?(port?6.6:5.9):(port?6.2:5.4),side=scoped||fp?0:lob?0:(port?.85:1.35);
     const want=fp?head.clone():head.clone().add(new R.Vector3(-fx_*dist+rx*side,-fy*dist*(lob?.9:.6)+(lob?.8:.55),-fz_*dist+rz*side));
     // keep the camera out of walls
     const dv=want.clone().sub(head),L=dv.length();dv.divideScalar(L);const rb=rayBoxes(head.x,head.y,head.z,dv.x,dv.y,dv.z,L);if(rb.t<L)want.copy(head).addScaledVector(dv,Math.max(.3,rb.t-.3));if(hills.length&&area==='lobby'){const gh=groundH(want.x,want.z)+.5;if(want.y<gh)want.y=gh}
@@ -2782,7 +2968,7 @@ function frame(now){requestAnimationFrame(frame);if(escOn){last=now;return}const
     upVM(dt,fp);const fov=scoped?22:ads?(port?56:48):fp?(port?80:72):(port?72:62);if(cam.fov!==fov){cam.fov+=(fov-cam.fov)*Math.min(1,dt*14);if(Math.abs(cam.fov-fov)<.1)cam.fov=fov;cam.updateProjectionMatrix()}}
   else{const a=clock*.1;camPos.set(Math.sin(a)*13,9,Math.cos(a)*13);cam.position.copy(camPos);cam.lookAt(0,4.5,0);if(cam.fov!==60){cam.fov=60;cam.updateProjectionMatrix()}}
   for(const l of leaves)l.g.visible=Math.hypot(l.g.position.x-cam.position.x,l.g.position.z-cam.position.z)>4.8;
-  sky.position.copy(cam.position);upSeason();{const hall=!!me&&((inArena()&&Math.abs(me.x)<A+3&&Math.abs(me.z)<A+3)||(area==='lobby'&&!inTown()&&!inForest()));if(hall!==scene.userData.hall){scene.userData.hall=hall;scene.fog.color.set(hall?lin(0x2f4a26):lin(0xffdcc2));scene.fog.near=hall?40:55;scene.fog.far=hall?150:140}}upNight(dt);const fxp=me?me.x:0,fzp=me?me.z:0;sun.position.set(fxp+18,40,fzp+14);sun.target.position.set(fxp,0,fzp);
+  sky.position.copy(cam.position);upSeason();{const hall=!!me&&((inArena()&&Math.abs(me.x)<A+3&&Math.abs(me.z)<A+3)||(area==='lobby'&&!inTown()&&!inForest()));if(hall!==scene.userData.hall){scene.userData.hall=hall;scene.fog.color.set(hall?lin(0x2f4a26):lin(0xffdcc2));scene.fog.near=hall?40:55;scene.fog.far=hall?150:140}}upNight(dt);if(me&&me.skyK>.01&&inTown()){scene.fog.near*=1+me.skyK;scene.fog.far*=1+.9*me.skyK}const fxp=me?me.x:0,fzp=me?me.z:0;sun.position.set(fxp+18,40,fzp+14);sun.target.position.set(fxp,0,fzp);
   renderer.render(scene,cam);
   if(vm.root.visible){vmCam.position.copy(cam.position);vmCam.quaternion.copy(cam.quaternion);const vf=innerWidth<innerHeight?74:62;if(vmCam.aspect!==cam.aspect||vmCam.fov!==vf){vmCam.aspect=cam.aspect;vmCam.fov=vf;vmCam.updateProjectionMatrix()}renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=true}}
 // a showcase capybara on the menu
@@ -2792,7 +2978,7 @@ save.color=save.color??Math.floor(Math.random()*SCARVES.length);
 menuScreen();requestAnimationFrame(frame);
 initCloud();initRoom().then(()=>{updNet();if(state==='menu')$('netstat')&&($('netstat').innerHTML=netLine())});
 setInterval(()=>{if(state==='menu'&&$('netstat'))$('netstat').innerHTML=netLine()},3000);
-window.__cc={get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+window.__cc={planes,get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
