@@ -1063,6 +1063,22 @@ function upGrass(dt){if(!GR.on){if(!GR.tried){GR.tried=1;try{grassInit()}catch(e
 // realistic house surfaces: shingles on roofs, bricks on chimneys
 function realHouse(roof,rc){roof.traverse(o=>{if(!o.isMesh)return;if(o.material===M(rc))o.material=shingleMat(rc);else if(Array.isArray(o.material))o.material=o.material.map(m=>m===M(rc)?shingleMat(rc):m);else if(o.material===M(0x9a6a55))o.material=brickMat()})}
 
+// Modern Loft brick: colours sampled from the house photo (rough-faced tan brick, long thin courses, recessed darker mortar). Colour map + normal map so each brick stands out in 3D.
+let _lbT=null;const _lbM={};
+function loftBrickTex(){if(_lbT)return _lbT;const N=256,c=document.createElement('canvas'),n=document.createElement('canvas');c.width=c.height=n.width=n.height=N;const x=c.getContext('2d'),y=n.getContext('2d');
+  const pal=['#8c6c4c','#937251','#9a7655','#866647','#906f4e','#977455','#826346'],rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(4242);
+  x.fillStyle='#6a5239';x.fillRect(0,0,N,N);// mortar, set back and in shadow
+  const hm=new Float32Array(N*N);// height map: 0 mortar, 1 brick face
+  const RH=16,MG=2;for(let r=0;r<N/RH;r++){let bx=-((r*37)%60)-10;while(bx<N){const L=56+Math.floor(rnd()*22),x0=bx+MG,x1=bx+L,y0=r*RH+MG,y1=(r+1)*RH;
+    x.fillStyle=pal[Math.floor(rnd()*pal.length)];const pts=[[x0,x1]];if(x0<0)pts.push([x0+N,x1+N]);if(x1>N)pts.push([x0-N,x1-N]);
+    for(const [a,b] of pts){x.fillRect(a,y0,b-a,y1-y0);for(let i=0;i<40;i++){x.fillStyle=`rgba(${rnd()<.5?'40,28,15':'255,235,200'},${(rnd()*.16).toFixed(3)})`;x.fillRect(a+rnd()*(b-a),y0+rnd()*(y1-y0),1+rnd()*5,1+rnd()*2)}
+      x.fillStyle='rgba(40,28,15,.18)';for(let k=0;k<3;k++)x.fillRect(a+rnd()*(b-a),y0,1,y1-y0);// rough vertical score lines like the photo
+      for(let yy=y0;yy<y1;yy++)for(let xx=Math.max(0,Math.ceil(a));xx<Math.min(N,b);xx++){const e=Math.min(xx-a,b-xx,yy-y0,y1-yy);hm[yy*N+xx]=Math.min(1,.35+e*.3)+(rnd()-.5)*.25}}
+    bx+=L}}
+  const id=y.createImageData(N,N),H=(i,j)=>hm[((j+N)%N)*N+((i+N)%N)];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(H(i-1,j)-H(i+1,j))*2.2,dy=(H(i,j-1)-H(i,j+1))*2.2,l=Math.hypot(dx,dy,1),o=(j*N+i)*4;id.data[o]=(dx/l*.5+.5)*255;id.data[o+1]=(-dy/l*.5+.5)*255;id.data[o+2]=(1/l*.5+.5)*255;id.data[o+3]=255}
+  y.putImageData(id,0,0);const t=new R.CanvasTexture(c),tn=new R.CanvasTexture(n);t.encoding=R.sRGBEncoding;for(const q of[t,tn]){q.wrapS=q.wrapT=R.RepeatWrapping;q.anisotropy=4}return _lbT=[t,tn]}
+function loftBrick(w,h){const k=Math.round(w*4)+'_'+Math.round(h*4);if(!_lbM[k]){const [t,tn]=loftBrickTex(),a=t.clone(),b=tn.clone();a.needsUpdate=b.needsUpdate=true;a.repeat.set(w/2.3,h/2.3);b.repeat.copy(a.repeat);_lbM[k]=new R.MeshStandardMaterial({map:a,normalMap:b,normalScale:new R.Vector2(1.4,1.4),roughness:.95})}return _lbM[k]}
+
 // ⭐ Modern Loft: a two-storey modern house. Tan brick main block, a cream stucco tower over the garage with a slanted dark roof, tall black-framed windows, black flat canopies, a wood front door, a dark garage door and a paver driveway.
 const loftDark=M(0x26262a),loftFrame=M(0x1b1b1e),fbox=(w,h,d,c,x,y,z,par,sh)=>mesh(new R.BoxGeometry(w,h,d),c,x,y,z,par,sh),loftCol=wc=>new R.Color(0xf6efdc).lerp(new R.Color(wc),.28).getHex();
 function loftWin(par,w,h,x,y,z){box(w+.16,h+.16,.1,loftFrame,x,y,z,par,false);box(w,h,.1,glassMat,x,y,z+.04,par,false)}
@@ -1085,11 +1101,11 @@ function loftGround(g,W,D,H,wc){const st=bMat('stucco',loftCol(wc),3.4,H),gx=W/2
   for(let k=0;k<12;k++)sph(.14+Math.random()*.08,[0x9a9188,0xb5ada3,0x7d756d][k%3],1.2+Math.random()*1.2,.08,D/2+2.6+Math.random()*2.2,g,false).scale.set(1,.6,1)}
 function loftRoof(roof,W,D,H,wc){const st=bMat('stucco',loftCol(wc),6,3.4),H2=3.4,top=H+H2;
   // upper floor: brick on the left, cream stucco tower on the right
-  fbox(4.6,H2,D,bMat('brick',0xc8975a,4.6,H2),-2.7,H+H2/2,0,roof);
+  fbox(4.6,H2,D,loftBrick(4.6,H2),-2.7,H+H2/2,0,roof);
   fbox(8.8,H2,D,st,W/2+3.4-4.4,H+H2/2,0,roof);
   fbox(9.2,.3,D+.4,loftDark,W/2+3.4-4.4,H+.05,.1,roof,false);// black band between floors
   // left brick gable with a single slope
-  {const gg=mesh(gableGeo(4.9,D+.6,2.2),[bMat('brick',0xc8975a,4.6,2.2),loftDark],-2.7,top,0,roof);}
+  {const gg=mesh(gableGeo(4.9,D+.6,2.2),[loftBrick(4.6,2.2),loftDark],-2.7,top,0,roof);}
   // slanted dark roof over the tower, rising toward the right
   {const sl=fbox(9.2,.3,D+1.2,loftDark,W/2+3.4-4.4,top+1.15+.15,0,roof);sl.rotation.z=Math.atan2(2.3,8.8);
    // the tower wall rises to meet the slope (a triangle of stucco on the front and back)
@@ -1112,7 +1128,7 @@ function houseRoof(roof,v,W,D,H,wc,rc){if(v===6)return loftRoof(roof,W,D,H,wc);c
 function garage(g,W,D,H,wc,rc){const x=W/2+1.6;box(3.2,H-.6,D-1,bMat('siding',wc,D-1,H-.6),x,(H-.6)/2,-.5,g);const gd=box(2.6,2.2,.1,0xfff8ec,x,1.1,D/2-.98,g,false);for(let k=0;k<4;k++)box(2.6,.05,.04,0xd9d4c8,x,.4+k*.5,D/2-.92,g,false);
   box(3.6,.3,D-.6,rc,x,H-.45,-.5,g);const dw=mesh(new R.PlaneGeometry(2.8,4),M(0x9aa3ad),x,.05,D/2+1.5,g,false);dw.rotation.x=-PI/2}
 function house(i,x,z,face,y=0,hv0,hc0,hh){const hc=hc0??i%HCOL.length,[wc,rc]=HCOL[hc%HCOL.length],W=10,D=8,H=3.6,g=new R.Group(),sp0=houseSpots.length,sl=[];const mod=hv0===6;g.position.set(x,y,z);g.rotation.y=face===2?PI/2:face===-2?-PI/2:face>0?0:PI;scene.add(g);const ws=[];
-  const wall=(w,d,lx,lz)=>{box(w,H,d,mod?bMat('brick',0xc8975a,Math.max(w,d),H):bMat('siding',wc,Math.max(w,d),H),lx,H/2,lz,g);box(w+.12,.4,d+.12,mod?0x8f8a80:shade(wc,.6),lx,.2,lz,g,false);ws.push([w,d,lx,lz])};
+  const wall=(w,d,lx,lz)=>{box(w,H,d,mod?loftBrick(Math.max(w,d),H):bMat('siding',wc,Math.max(w,d),H),lx,H/2,lz,g);box(w+.12,.4,d+.12,mod?0x8f8a80:shade(wc,.6),lx,.2,lz,g,false);ws.push([w,d,lx,lz])};
   wall(W,.3,0,-D/2);wall(.3,D,-W/2,0);wall(.3,D,W/2,0);wall((W-2.2)/2,.3,-(W+2.2)/4,D/2);wall((W-2.2)/2,.3,(W+2.2)/4,D/2);box(2.2,.8,.3,wc,0,H-.4,D/2,g);
   if(!mod)for(const sx of[-1,1]){box(1.9,1.5,.1,0xffffff,sx*3,2,D/2+.12,g,false);box(1.6,1.2,.1,glassMat,sx*3,2,D/2+.17,g,false);box(.07,1.2,.04,0xffffff,sx*3,2,D/2+.23,g,false);box(1.6,.07,.04,0xffffff,sx*3,2,D/2+.23,g,false);
     for(const q of[-1,1])box(.42,1.4,.08,rc,sx*3+q*1.2,2,D/2+.2,g,false);box(1.7,.3,.36,0x8a5a32,sx*3,1.15,D/2+.32,g,false);for(let f=0;f<5;f++)sph(.12,[0xff5da2,0xffc83d,0xffffff,0xd8322a,0xb48aff][(f+i)%5],sx*3-.64+f*.32,1.36,D/2+.34,g,false);
