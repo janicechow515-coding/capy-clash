@@ -2802,10 +2802,12 @@ function sdRoute(x,z,a){const yard=roadNear(x,z-TNZ).d>4.5?yardPath(x,z):[],y=ya
   return{P:P.map(p=>[p[0],p[1]+TNZ]),V,x:way.x,z:way.z,lost:!yard}}
 function sdGo(r){sd.P=r.P;sd.V=r.V;sd.i=0;sd.wait=0;sd.sh=sd.shT=0;sd.dx=r.x;sd.dz=r.z;sd.re=2;wm.route=null}
 const sdSnap=()=>{const p=sd.P[0],q=sd.P[Math.min(2,sd.P.length-1)];me.x=p[0];me.z=p[1];me.y=groundH(me.x,me.z);me.vy=0;if(q!==p)me.a=Math.atan2(q[0]-p[0],q[1]-p[1]);sd.v=0;puff(me.x,1,me.z,0xffffff,14,.3,4,.6)};
+// any of your cars can self-drive (not planes or the rocket); with no car, the Tesla comes to pick you up
+const sdOK=c=>!!c&&!c.plane&&!c.rocket&&(c.ci|0)<20;
 function sdStart(){if(!way||!me||!inTown())return false;
   if(me.drive&&me.sky){toast(me.drive.rocket?'You are in the rocket! Land and get out first.':'You are in a plane! Tap Fire to get out first.',1700);return false}
-  if(!inField(way.x,way.z)){toast('The Tesla can only drive in Capy Town and the airport.',2000);return false}
-  if(me.drive!==TESLA){
+  if(!inField(way.x,way.z)){toast('Self-driving only works in Capy Town and the airport.',2000);return false}
+  if(!sdOK(me.drive)){
     // the Tesla picks you up at the closest road (any other car you were in goes back to its parking spot)
     if(me.drive){const c=me.drive;me.drive=null;const h=c.home||[c.g.position.x,c.g.position.z,c.g.rotation.y];c.g.position.set(h[0],groundH(h[0],h[1]),h[1]);c.g.rotation.y=h[2];c.g.visible=true;c.sb.on=true;carBox(c)}
     const n=roadNear(me.x,me.z-TNZ);sdGo(sdRoute(n.x,n.z+TNZ,null));me.cv=null;me.chute=false;me.crouch=false;me.slide=0;me.emoteT=0;me.drive=TESLA;TESLA.rsp=0;TESLA.kx=TESLA.kz=TESLA.kw=0;TESLA.g.visible=false;TESLA.sb.on=false;setDriveMesh(me.m,10);sdSnap();yaw=me.a}
@@ -2823,7 +2825,7 @@ function sdLook(){const P=sd.P,H=Math.min(P.length-1,sd.i+Math.ceil(9+sd.v*sd.v/
   for(const id in net.remotes){const r=net.remotes[id];if(r.area==='lobby'&&r.alive&&Math.abs(r.y-me.y)<2)chk(r,r.x,r.z,r.m.carK>=0?2.4:1.9,r.m.carK>=0?'car':'capy');if(!(r.m.carK>=0))ahead(r,r.x,r.z)}
   return best}
 function sdDrive(dt){// steering wheel or pedals touched: you take over
-  if(me.drive!==TESLA||!way){sdStop();return}
+  if(!sdOK(me.drive)||!way){sdStop();return}
   if(Math.hypot(inp.x,inp.y)>.35||kb.KeyW||kb.KeyA||kb.KeyS||kb.KeyD||kb.ArrowUp||kb.ArrowDown||kb.ArrowLeft||kb.ArrowRight){sdStop('You are driving now. Open the map to turn self-driving back on.');return}
   wantJump=wantSlide=false;me.crouch=false;me.slide=0;me.emoteT=0;ads=scoped=false;me.pitch=0;
   if((firing||kb.Enter)&&!townLatch){sdStop();townAction();return}
@@ -2894,8 +2896,8 @@ function wmOpen(on){on=on===undefined?!wm.on:on;if(on&&!(me&&state==='lobby'&&in
 // route preview for the picked spot (the same planner the car uses)
 function wmPlan(){const g=sd.on?way:wm.sel||way;if(!g||!inField(g.x,g.z)||me.sky)return null;const w0=way;way=g;let P=null;try{const n=roadNear(me.x,me.z-TNZ);P=lanePath(roadRoute(n.x,n.z,me.drive?me.a:null,g.x,g.z-TNZ)).map(p=>[p[0],p[1]+TNZ])}catch(e){}way=w0;return P}
 function wmCardUp(){const s=wm.sel,w=way,live_=sd.on&&w;let h;
-  if(s){const d=Math.round(wmDist(s)),same=live_&&Math.hypot(w.x-s.x,w.z-s.z)<1&&w.pid===(s.pid||null),ok=inField(s.x,s.z)&&!me.sky;h=`<h3>${esc((s.e?s.e+' ':'')+s.n)}</h3><p>${d} m away${ok?'':me.sky?' · land and get out to use the Tesla':' · no road there, so the Tesla can’t go'}</p><div>${same?'<button data-wm="stop">Stop self-driving</button>':`<button class="wgo" data-wm="go" ${ok?'':'disabled'}>🚘 ${live_?'Go here instead':'Self-drive there'}</button><button data-wm="pin">📍 Waypoint only</button>`}</div>`}
-  else if(w)h=`<h3>📍 ${esc(w.n)}</h3><p>${Math.round(wmDist(w))} m away${live_?' · the Tesla is driving you there':''}</p><div>${live_?'<button data-wm="stop">Stop self-driving</button>':`<button class="wgo" data-wm="go2" ${inField(w.x,w.z)&&!me.sky?'':'disabled'}>🚘 Self-drive there</button>`}<button data-wm="clear">Remove waypoint</button></div>`;
+  if(s){const d=Math.round(wmDist(s)),same=live_&&Math.hypot(w.x-s.x,w.z-s.z)<1&&w.pid===(s.pid||null),ok=inField(s.x,s.z)&&!me.sky;h=`<h3>${esc((s.e?s.e+' ':'')+s.n)}</h3><p>${d} m away${ok?'':me.sky?' · land and get out to use the Tesla':' · no road there, so cars can’t go'}</p><div>${same?'<button data-wm="stop">Stop self-driving</button>':`<button class="wgo" data-wm="go" ${ok?'':'disabled'}>🚘 ${live_?'Go here instead':'Self-drive there'}</button><button data-wm="pin">📍 Waypoint only</button>`}</div>`}
+  else if(w)h=`<h3>📍 ${esc(w.n)}</h3><p>${Math.round(wmDist(w))} m away${live_?' · self-driving you there':''}</p><div>${live_?'<button data-wm="stop">Stop self-driving</button>':`<button class="wgo" data-wm="go2" ${inField(w.x,w.z)&&!me.sky?'':'disabled'}>🚘 Self-drive there</button>`}<button data-wm="clear">Remove waypoint</button></div>`;
   else h='<h3>Where do you want to go?</h3><p>Tap a place, a house, a player or any spot on the map.</p>';
   if(h!==wm.card){wm.card=h;wmCard.innerHTML=h}wmEl.querySelector('[data-wm=pl]').classList.toggle('on',wm.mk)}
 function wmDraw(){const D=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;if(wmC.width!==Math.round(W*D)||wmC.height!==Math.round(H*D)){wmC.width=Math.round(W*D);wmC.height=Math.round(H*D)}const g=wmX,k=wm.k,X=x=>(x-wm.cx)*k+W/2,Z=z=>(z-wm.cz)*k+H/2,hex=c=>'#'+(c>>>0).toString(16).padStart(6,'0');g.setTransform(D,0,0,D,0,0);
@@ -2958,7 +2960,7 @@ function wpShow(id,cls,name,col,x,y,z){let q=wpEl.get(id);if(!q){const d=documen
   const sx=clamp((px*.5+.5)*W,W>700?92:78,W-46),sy=clamp((.5-py*.5)*H,120,H-(touchMode?230:110)),t=`${name} · ${Math.round(Math.hypot(x-me.x,z-me.z))} m`;if(t!==q.t){q.t=t;q.d.lastChild.textContent=t;q.d.firstChild.style.background=col}q.d.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`}
 function upWay(){const t=!!me&&state==='lobby'&&inTown();if(wm.on&&!t)wmOpen(false);for(const q of wpEl.values())q.on=false;
   if(way&&way.pid){const r=net.remotes[way.pid];if(r&&r.area==='lobby'&&r.alive&&r.z>MZ+MD+5){way.x=r.x;way.z=r.z}else{if(t)toast(`${way.n} left town.`,1600);sdStop();setWay(null)}}
-  if(sd.on&&(!t||me.drive!==TESLA))sdStop();
+  if(sd.on&&(!t||!sdOK(me.drive)))sdStop();
   if(t&&way&&!sd.on&&!way.pid&&!me.sky&&wmDist(way)<(me.drive?7:3.5)){toast(`You made it to ${way.n}!`,1600);snd(784,.12,'sine',.08);setWay(null)}
   const sp_=rkSpace();if(t&&!sp_&&way&&!way.pid)wpShow('way','pin',way.n,'#e01f2d',way.x,groundH(way.x,way.z)+3.6,way.z);if(t&&!sp_&&wm.mk){let n=0;for(const p of wmPals()){const d=wmDist(p);if((d<14&&!(way&&way.pid===p.id))||n++>7)continue;wpShow(p.id,'pal',p.n,p.col,p.x,p.r.y+3.4,p.z)}}
   for(const [id,q] of wpEl)if(!q.on){q.d.remove();wpEl.delete(id)}
