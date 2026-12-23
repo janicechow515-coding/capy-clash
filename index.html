@@ -1029,10 +1029,37 @@ function realTown(){const asT=asphaltTex(),coT=concreteTex(),side=M(0xd9d4c8);co
   const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(777),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162],free=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-2||lz<-TND+2||lz>TNS-2)return false;for(const r of RX)if(Math.abs(x-r)<6.5)return false;for(const r of RZ)if(Math.abs(lz-r)<6.5)return false;if(Math.hypot(x,lz)<14)return false;for(const b of boxes)if(b.on&&x>b.x0-1&&x<b.x1+1&&z>b.z0-1&&z<b.z1+1)return false;for(const h of houses)if(Math.abs(x-h.x)<8&&Math.abs(z-h.z)<8)return false;return true};
   const dummy=new R.Object3D(),put=(geo,mat,n,fn)=>{const im=new R.InstancedMesh(geo,mat,n);let k=0;for(let t=0;t<n*6&&k<n;t++){const x=-TNW+rnd()*TNW*2,z=TNZ-TND+rnd()*(TND+TNS);if(!free(x,z))continue;fn(dummy,x,z,k,im);dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix)}im.count=k;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);return im};
   const tuft=new R.ConeGeometry(.12,.45,4,1,true);tuft.translate(0,.22,0);
-  put(tuft,new R.MeshStandardMaterial({color:lin(0x5aa845),roughness:1,side:R.DoubleSide}),3500,(d,x,z)=>{d.position.set(x,groundH(x,z),z);d.rotation.set((rnd()-.5)*.4,rnd()*6,(rnd()-.5)*.4);d.scale.set(.8+rnd()*.8,.6+rnd()*1,.8+rnd()*.8)});
+  if(0)put(tuft,new R.MeshStandardMaterial({color:lin(0x5aa845),roughness:1,side:R.DoubleSide}),3500,(d,x,z)=>{d.position.set(x,groundH(x,z),z);d.rotation.set((rnd()-.5)*.4,rnd()*6,(rnd()-.5)*.4);d.scale.set(.8+rnd()*.8,.6+rnd()*1,.8+rnd()*.8)});
   put(new R.DodecahedronGeometry(.3,0),new R.MeshStandardMaterial({color:lin(0x9a968e),roughness:.95,flatShading:true}),260,(d,x,z)=>{d.position.set(x,groundH(x,z)+.05,z);d.rotation.set(rnd()*3,rnd()*3,rnd()*3);const s=.4+rnd()*1.1;d.scale.set(s*(1+rnd()*.6),s*.6,s)});
   const fl=put(new R.SphereGeometry(.09,6,4),new R.MeshStandardMaterial({color:0xffffff,roughness:.8}),900,(d,x,z,k,im)=>{d.position.set(x,groundH(x,z)+.28,z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6);im.setColorAt(k,new R.Color([0xffffff,0xffe066,0xff9fb6,0xb48aff,0xff7a5a][k%5]))});
   const stem=new R.CylinderGeometry(.015,.015,.28,4);stem.translate(0,.14,0);const sm=new R.InstancedMesh(stem,new R.MeshStandardMaterial({color:lin(0x3f8a3a)}),fl.count);for(let k=0;k<fl.count;k++){fl.getMatrixAt(k,dummy.matrix);dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);dummy.position.y-=.28;dummy.scale.setScalar(1);dummy.updateMatrix();sm.setMatrixAt(k,dummy.matrix)}scene.add(sm)}
+
+// 3D grass: a field of swaying blade clumps on every lawn near you. A 1 m lawn map (no roads, sidewalks, buildings, houses or lots) says where grass grows; the clumps are re-laid as you move.
+const GR={on:false,cx:1e9,cz:1e9,T:{value:0}};
+function grassInit(){const X0=-TNW,Z0=TNZ-TND,NX=TNW*2|0,NZ=(TND+TNS)|0,m=new Uint8Array(NX*NZ),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162];
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+i+.5,lz=j+.5-TND;let ok=Math.abs(x)<TNW-1&&lz>-TND+1&&lz<TNS-1&&Math.hypot(x,lz)>12;if(ok)for(const r of RX)if(Math.abs(x-r)<6.3){ok=false;break}if(ok)for(const r of RZ)if(Math.abs(lz-r)<6.3){ok=false;break}m[j*NX+i]=ok?1:0}
+  const z0=TNZ-TND,cut=(x0,z0_,x1,z1)=>{for(let j=Math.max(0,Math.floor(z0_-z0));j<Math.min(NZ,Math.ceil(z1-z0));j++)for(let i=Math.max(0,Math.floor(x0-X0));i<Math.min(NX,Math.ceil(x1-X0));i++)m[j*NX+i]=0};
+  scene.traverse(o=>{if(!o.isMesh||o.parent!==scene||!o.geometry||o.geometry.type!=='PlaneGeometry'||Math.abs(o.rotation.x+PI/2)>.01||o.position.y>.4)return;const pr=o.geometry.parameters;if(pr.width>=200)return;const sw=Math.abs(Math.sin(o.rotation.z))>.5,hw=(sw?pr.height:pr.width)/2+.3,hd=(sw?pr.width:pr.height)/2+.3;cut(o.position.x-hw,o.position.z-hd,o.position.x+hw,o.position.z+hd)});
+  for(const b of boxes)if(b.on&&b.y1-b.y0>.3)cut(b.x0-.4,b.z0-.4,b.x1+.4,b.z1+.4);
+  for(const b of bldgs){const sw=Math.abs(Math.sin(b.rot))>.5,hw=(sw?b.d:b.w)/2+1,hd=(sw?b.w:b.d)/2+1;cut(b.x-hw,b.z-hd,b.x+hw,b.z+hd)}
+  for(const h of houses){const sw=Math.abs(Math.sin(h.rot))>.5,hw=(sw?h.D:h.W)/2+.8,hd=(sw?h.W:h.D)/2+.8;cut(h.x-hw,h.z-hd,h.x+hw,h.z+hd);const px=h.mx+(h.mx-h.x)*.3,pz=h.mz+(h.mz-h.z)*.3;cut(Math.min(h.mx,px)-1,Math.min(h.mz,pz)-1,Math.max(h.mx,px)+1,Math.max(h.mz,pz)+1)}
+  GR.m=m;GR.NX=NX;GR.NZ=NZ;GR.X0=X0;GR.Z0=z0;
+  // one clump = 7 tapered blades with a dark-to-light colour fade
+  const pos=[],col=[],B=7;for(let k=0;k<B;k++){const a=k/B*PI*2+Math.random()*.6,r=Math.random()*.16,bx=Math.cos(a)*r,bz=Math.sin(a)*r,h=.24+Math.random()*.2,w=.035+Math.random()*.02,ry=Math.random()*PI,cx=Math.cos(ry)*w,cz=Math.sin(ry)*w,lean=(Math.random()-.5)*.12,tx=bx+lean,tz=bz+lean*.6;
+    pos.push(bx-cx,0,bz-cz, bx+cx,0,bz+cz, tx,h,tz);const d=[.07,.2,.035],t=[.2,.45,.08];col.push(...d,...d,...t)}
+  const geo=new R.BufferGeometry();geo.setAttribute('position',new R.Float32BufferAttribute(pos,3));geo.setAttribute('color',new R.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+  const n=new Float32Array(pos.length);for(let q=1;q<n.length;q+=3)n[q]=1;geo.setAttribute('normal',new R.BufferAttribute(n,3));// face-up normals so blades are lit like the lawn
+  const mat=new R.MeshStandardMaterial({vertexColors:true,roughness:1,side:R.DoubleSide});
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=GR.T;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec4 ip=instanceMatrix[3];\nfloat sw=sin(uT*1.8+ip.x*.35+ip.z*.22)*.07+sin(uT*3.1+ip.z*.5)*.025;\ntransformed.x+=sw*position.y*2.2;transformed.z+=sw*position.y*1.2;\n#endif')};
+  GR.R=touchMode?20:30;GR.S=touchMode?.62:.5;const cap=Math.ceil(PI*GR.R*GR.R/(GR.S*GR.S));GR.im=new R.InstancedMesh(geo,mat,cap);GR.im.frustumCulled=false;GR.im.count=0;scene.add(GR.im);GR.on=true}
+function grassLay(){const im=GR.im,S=GR.S,R2=GR.R*GR.R,d=new R.Object3D();let k=0;const cx=Math.round(me.x/S)*S,cz=Math.round(me.z/S)*S;GR.cx=me.x;GR.cz=me.z;
+  for(let gz=cz-GR.R;gz<=cz+GR.R;gz+=S)for(let gx=cx-GR.R;gx<=cx+GR.R;gx+=S){const dx=gx-cx,dz=gz-cz;if(dx*dx+dz*dz>R2)continue;
+    // stable per-cell jitter so the grass doesn't jump when it is re-laid
+    const hsh=Math.sin(gx*12.9898+gz*78.233)*43758.5453,f=hsh-Math.floor(hsh),f2=(f*7.31)%1,x=gx+(f-.5)*S*.9,z=gz+(f2-.5)*S*.9;
+    const i=Math.floor(x-GR.X0),j=Math.floor(z-GR.Z0);if(i<0||j<0||i>=GR.NX||j>=GR.NZ||!GR.m[j*GR.NX+i])continue;
+    d.position.set(x,groundH(x,z)+.02,z);d.rotation.set(0,f*6.28,0);const sc=.75+f2*.6;d.scale.set(sc,sc*(.8+f*.5),sc);d.updateMatrix();im.setMatrixAt(k++,d.matrix);if(k>=im.instanceMatrix.count)break}
+  im.count=k;im.instanceMatrix.needsUpdate=true}
+function upGrass(dt){if(!GR.on){if(!GR.tried){GR.tried=1;try{grassInit()}catch(e){console.warn('grass',e)}}return}GR.T.value+=dt;GR.im.visible=inTown();if(GR.im.visible&&Math.hypot(me.x-GR.cx,me.z-GR.cz)>3)grassLay()}
 // realistic house surfaces: shingles on roofs, bricks on chimneys
 function realHouse(roof,rc){roof.traverse(o=>{if(!o.isMesh)return;if(o.material===M(rc))o.material=shingleMat(rc);else if(Array.isArray(o.material))o.material=o.material.map(m=>m===M(rc)?shingleMat(rc):m);else if(o.material===M(0x9a6a55))o.material=brickMat()})}
 function houseRoof(roof,v,W,D,H,wc,rc){const chim=(x,z,y)=>{box(.8,2.2,.8,0x9a6a55,x,y+.6,z,roof);box(1,.22,1,0x6b4a3a,x,y+1.75,z,roof,false)};
@@ -1587,7 +1614,7 @@ function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);ragSay-=dt;let cvx=me.drive?(
     if(d<2.8&&!me.drive&&Math.abs(me.y)<2&&n.gc<=0&&greetCD<=0){toast(`${n.name}: ${n.lines[Math.floor(Math.random()*n.lines.length)]}`,2600);n.gc=14;greetCD=3.5;snd(780+Math.random()*200,.07,'triangle',.05)}
     m.g.position.set(n.x,groundH(n.x,n.z),n.z);m.g.rotation.y=n.a||0;n.ph+=dt*n.mv*1.6;const k=Math.min(1,n.mv/3),sw=Math.sin(n.ph)*.6*k;m.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?sw:-sw);m.b.position.y=Math.abs(Math.sin(n.ph))*.07*k;
     for(const e of m.eyes)e.scale.y=((clock+n.blink)%3.4)<.12?.15:1;n.tag.visible=d<(n.route?14:6)}}
-function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);
+function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);upGrass(dt);
   sirenT=Math.max(0,sirenT-dt);truckLights.forEach((l,i)=>l.visible=sirenT<=0||((clock*6+i)%2)<1);
   for(const b of bldgs){const inside=Math.abs(me.x-b.x)<b.w/2&&Math.abs(me.z-b.z)<b.d/2&&me.y<b.y+b.h&&me.y>b.y-1;b.roof.visible=!inside;if(b.fire)b.fire.scale.setScalar(1+Math.sin(clock*9)*.15);
     if(b.pool&&Math.abs(me.x-b.pool.x)<b.pool.hw&&Math.abs(me.z-b.pool.z)<b.pool.hd&&me.y>b.top){poolT-=dt;if(poolT<=0){poolT=.5;puff(me.x,me.y+.6,me.z,0x9fe8ff,5,.15,2,.4);if(!b.swam){b.swam=1;toast('Splash! The water is lovely.',1400)}}}}
