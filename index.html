@@ -527,9 +527,7 @@ function makeCapy(opt){const g=new R.Group(),b=new R.Group();g.add(b);const fur=
     const ear=sph(.3,dk,s*.66,2.2,.55,b);ear.scale.set(1,1,.5);ear.userData.part='ear';
     const inr=sph(.18,0x9a4e2e,s*.66,2.19,.67,b,false);inr.scale.set(1,1,.3);
     const tuft=sph(.28,dk,s*.62,.55,-.55,b);tuft.scale.set(.6,.7,.9)}
-  const legs=[];for(const s of[-1,1])for(const f of[-1,1]){const p=new R.Group();p.position.set(s*.45,.5,f*.55);const l=sph(.24,dk,0,-.22,0,p);l.scale.set(1,1.25,1.1);for(const t of[-1,0,1])sph(.07,ink,t*.09,-.46,.2,p,false).scale.set(1,.6,1);b.add(p);legs.push(p)}
-  for(const s of[-1,1])for(const q of[0,1]){const w=box(.34,.012,.012,0x3a2a1a,s*.32,1.5+q*.05,1.5,b,false);w.rotation.z=s*(q?.18:-.08);w.rotation.y=s*-.35}
-  box(.11,.07,.03,0xfff8ec,0,1.43,1.6,b,false);{const bl=sph(.6,snt,0,.62,.28,b,false);bl.scale.set(1,.7,1.05)}
+  const legs=[];for(const s of[-1,1])for(const f of[-1,1]){const p=new R.Group();p.position.set(s*.45,.5,f*.55);const l=sph(.24,dk,0,-.22,0,p);l.scale.set(1,1.25,1.1);b.add(p);legs.push(p)}
   for(const o of b.children)if(o.isMesh&&!o.castShadow){const d=o.position.clone().sub(new R.Vector3(0,1.6,.75));if(d.z>.3)o.position.add(d.normalize().multiplyScalar(.06))}
   const top=new R.Group();top.position.set(0,2.3,.75);b.add(top);if(opt.mandarin)orangeMesh(top,0,.2,0);
   let scarf=null;if(opt.scarf){const sc=mesh(new R.TorusGeometry(.62,.13,10,24),opt.scarf,0,1.08,.85,b,false);sc.rotation.x=PI/2-.25;sc.scale.set(1.15,1,1);const tail=box(.22,.5,.12,opt.scarf,.35,.95,1.3,b,false);tail.rotation.z=.35;scarf=[sc,tail]}
