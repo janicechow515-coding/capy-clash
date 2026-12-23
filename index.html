@@ -1019,16 +1019,35 @@ function asphaltTex(){return rTex('as',(g,S)=>{g.fillStyle='#4f5259';g.fillRect(
   g.strokeStyle='rgba(30,30,34,.55)';g.lineWidth=1.2;for(let i=0;i<5;i++){let x=Math.random()*S,y=Math.random()*S;g.beginPath();g.moveTo(x,y);for(let k=0;k<8;k++){x+=(Math.random()-.5)*28;y+=(Math.random()-.5)*28;g.lineTo(x,y)}g.stroke()}
   for(let i=0;i<6;i++){g.fillStyle='rgba(20,20,24,.12)';g.beginPath();g.ellipse(Math.random()*S,Math.random()*S,10+Math.random()*30,6+Math.random()*16,Math.random()*3,0,7);g.fill()}},512)}
 function concreteTex(){return rTex('co',(g,S)=>{g.fillStyle='#d6d1c6';g.fillRect(0,0,S,S);for(let i=0;i<5000;i++){const v=170+Math.random()*60|0;g.fillStyle=`rgba(${v},${v-4},${v-12},.5)`;g.fillRect(Math.random()*S,Math.random()*S,1.5,1.5)}g.fillStyle='rgba(90,85,78,.6)';g.fillRect(0,0,S,3);g.fillRect(0,0,3,S);for(let i=0;i<3;i++){g.fillStyle='rgba(0,0,0,.05)';g.beginPath();g.arc(Math.random()*S,Math.random()*S,20+Math.random()*30,0,7);g.fill()}},128)}
-function grassTex(base,dark){return rTex('gr'+base,(g,S)=>{g.fillStyle=base;g.fillRect(0,0,S,S);for(let i=0;i<40;i++){g.fillStyle=`rgba(${dark?20:60},${dark?60:110},${dark?20:30},.12)`;g.beginPath();g.arc(Math.random()*S,Math.random()*S,10+Math.random()*40,0,7);g.fill()}
+function grassTex(base,dark){return rTex('gr'+base,(g,S)=>{g.fillStyle=base;g.fillRect(0,0,S,S);for(let i=0;i<40;i++){g.fillStyle=`rgba(${dark?20:60},${dark?60:110},${dark?20:30},.045)`;g.beginPath();g.arc(Math.random()*S,Math.random()*S,10+Math.random()*40,0,7);g.fill()}
   for(let i=0;i<7000;i++){const x=Math.random()*S,y=Math.random()*S,h=3+Math.random()*6,l=Math.random();g.strokeStyle=dark?`rgba(${40+l*40|0},${90+l*60|0},${30+l*30|0},.8)`:`rgba(${80+l*70|0},${150+l*70|0},${50+l*40|0},.8)`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*3,y-h);g.stroke()}
   for(let i=0;i<60;i++){g.fillStyle=['#ffffff','#ffe066','#ff9fb6'][i%3];g.globalAlpha=dark?.25:.6;g.fillRect(Math.random()*S,Math.random()*S,2,2)}g.globalAlpha=1},512)}
+// Street trees: maples and lindens planted in a row along both sides of every road, like a real neighbourhood street, kept out of driveways, doors and corners. Trunks are solid.
+function streetTrees(){const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(31337),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162],P=[];
+  const ok=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-3||lz<-TND+3||lz>TNS-3)return false;for(const r of RX)if(Math.abs(x-r)<6.9)return false;for(const r of RZ)if(Math.abs(lz-r)<6.9)return false;if(Math.hypot(x,lz)<16)return false;
+    for(const r of RX)for(const q of RZ)if(Math.abs(x-r)<11&&Math.abs(lz-q)<11)return false;
+    for(const b of boxes)if(b.on&&x>b.x0-1.3&&x<b.x1+1.3&&z>b.z0-1.3&&z<b.z1+1.3)return false;
+    for(const h of houses){const c=Math.cos(h.rot),sn=Math.sin(h.rot),dx=x-h.x,dz=z-h.z,lx=dx*c-dz*sn,lz2=dx*sn+dz*c;if(Math.abs(lx)<6.6&&lz2>-h.D/2-(h.E||0)-1.5&&lz2<h.D/2+7)return false}
+    for(const b of bldgs){const sw=Math.abs(Math.sin(b.rot))>.5,hw=(sw?b.d:b.w)/2+2,hd=(sw?b.w:b.d)/2+5;if(Math.abs(x-b.x)<hw&&Math.abs(z-b.z)<hd)return false}
+    for(const p of P)if(Math.hypot(p[0]-x,p[1]-z)<6)return false;return true};
+  const off=7.6,step=10;for(const r of RX)for(let lz=-TND+6;lz<TNS-6;lz+=step)for(const sd of[-1,1]){const x=r+sd*off,z=TNZ+lz+(rnd()-.5)*1.5;if(ok(x,z))P.push([x,z,.85+rnd()*.4,rnd()<.6?0:1])}
+  for(const r of RZ)for(let x=-TNW+6;x<TNW-6;x+=step)for(const sd of[-1,1]){const z=TNZ+r+sd*off,xx=x+(rnd()-.5)*1.5;if(ok(xx,z))P.push([xx,z,.85+rnd()*.4,rnd()<.6?0:1])}
+  const n=P.length;if(!n)return;const d=new R.Object3D(),tr=new R.InstancedMesh(new R.CylinderGeometry(.16,.26,3,7),new R.MeshStandardMaterial({color:lin(0x6b4a32),roughness:1}),n),
+    cg=new R.IcosahedronGeometry(1,1),cm=new R.MeshStandardMaterial({roughness:.9,flatShading:true}),cn=new R.InstancedMesh(cg,cm,n*3),col=new R.Color();let k=0;
+  P.forEach(([x,z,s,t],i)=>{const y=groundH(x,z);d.position.set(x,y+1.5*s,z);d.rotation.set(0,0,0);d.scale.set(s,s,s);d.updateMatrix();tr.setMatrixAt(i,d.matrix);
+    const base=t===0?[0x3f8f3a,0x4a9a3f,0x357e33]:[0x5a9e3c,0x66a842,0x4f9236];for(let q=0;q<3;q++){const a=q*2.1+rnd(),r=q?1.1*s:0;d.position.set(x+Math.cos(a)*r*.6,y+(3.4+(q?-.3:.6))*s,z+Math.sin(a)*r*.6);d.rotation.set(rnd(),rnd(),rnd());const cs=(t===0?1.9:1.6)*s*(q?.8:1);d.scale.set(cs,cs*(t===0?.95:1.15),cs);d.updateMatrix();cn.setMatrixAt(k,d.matrix);cn.setColorAt(k,col.set(base[q]).convertSRGBToLinear());k++}
+    solid(x-.3,z-.3,x+.3,z+.3,3.2,y)});
+  tr.castShadow=cn.castShadow=true;cn.instanceColor.needsUpdate=true;scene.add(tr);scene.add(cn);streetTrees.n=n}
+
 // after the town is built: swap flat colours for the textures, set repeats by size, and scatter grass tufts, stones and wildflowers
 function realTown(){const asT=asphaltTex(),coT=concreteTex(),side=M(0xd9d4c8);const roadC={},slabC={};
   scene.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.type!=='PlaneGeometry'||Math.abs(o.rotation.x+PI/2)>.01||o.parent!==scene)return;const pr=o.geometry.parameters,w=pr.width,d=pr.height,y=o.position.y;
     if(o.material.color&&!o.material.map&&y<.06&&(w>=6||d>=6)&&Math.min(w,d)>=6&&Math.min(w,d)<=8.5&&o.material.color.r<.12){const k=w+'_'+d;if(!roadC[k]){const t=asT.clone();t.needsUpdate=true;t.repeat.set(w/8,d/8);roadC[k]=new R.MeshStandardMaterial({map:t,roughness:.95})}o.material=roadC[k]}
     else if(o.material===side&&Math.min(w,d)<2){const k=w+'_'+d;if(!slabC[k]){const t=coT.clone();t.needsUpdate=true;t.repeat.set(w/1.6,d/1.6);slabC[k]=new R.MeshStandardMaterial({map:t,roughness:.9})}o.material=slabC[k]}});
   // grass on the main town ground and the forest floor
-  scene.traverse(o=>{if(!o.isMesh||!o.material||!o.material.map||o.geometry.type!=='PlaneGeometry'||o.parent!==scene)return;const pr=o.geometry.parameters;if(pr.width<200||pr.height<100)return;const dark=o.position.y<0;const t=grassTex(dark?'#4a8a38':'#6fbf55',dark).clone();t.needsUpdate=true;t.repeat.set(pr.width/7,pr.height/7);o.material=new R.MeshStandardMaterial({map:t,roughness:1})});
+  scene.traverse(o=>{if(!o.isMesh||!o.material||!o.material.map||o.geometry.type!=='PlaneGeometry'||o.parent!==scene)return;const pr=o.geometry.parameters;if(pr.width<200||pr.height<100)return;const dark=o.position.y<0;const t=grassTex('#6fbf55',false).clone();t.needsUpdate=true;t.repeat.set(pr.width/7,pr.height/7);o.material=new R.MeshStandardMaterial({map:t,roughness:1})});
+  {const t=grassTex('#6fbf55',false).clone();t.needsUpdate=true;t.repeat.set(30,4);hillMat.map=t;hillMat.needsUpdate=true}
+  try{streetTrees()}catch(e){console.warn('streetTrees',e)}
   // scatter: one instanced mesh each, kept off roads, sidewalks and solid things
   const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(777),RX=[0,-52,52,-130,130],RZ=[0,-24.5,24.5,74,118,162],free=(x,z)=>{const lz=z-TNZ;if(Math.abs(x)>TNW-2||lz<-TND+2||lz>TNS-2)return false;for(const r of RX)if(Math.abs(x-r)<6.5)return false;for(const r of RZ)if(Math.abs(lz-r)<6.5)return false;if(Math.hypot(x,lz)<14)return false;for(const b of boxes)if(b.on&&x>b.x0-1&&x<b.x1+1&&z>b.z0-1&&z<b.z1+1)return false;for(const h of houses)if(Math.abs(x-h.x)<8&&Math.abs(z-h.z)<8)return false;return true};
   const dummy=new R.Object3D(),put=(geo,mat,n,fn)=>{const im=new R.InstancedMesh(geo,mat,n);let k=0;for(let t=0;t<n*6&&k<n;t++){const x=-TNW+rnd()*TNW*2,z=TNZ-TND+rnd()*(TND+TNS);if(!free(x,z))continue;fn(dummy,x,z,k,im);dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix)}im.count=k;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);return im};
@@ -1050,7 +1069,7 @@ function grassInit(){const X0=-TNW,Z0=TNZ-TND,NX=TNW*2|0,NZ=(TND+TNS)|0,m=new Ui
   GR.m=m;GR.NX=NX;GR.NZ=NZ;GR.X0=X0;GR.Z0=z0;
   // one clump = 7 tapered blades with a dark-to-light colour fade
   const pos=[],col=[],B=7;for(let k=0;k<B;k++){const a=k/B*PI*2+Math.random()*.6,r=Math.random()*.16,bx=Math.cos(a)*r,bz=Math.sin(a)*r,h=.24+Math.random()*.2,w=.035+Math.random()*.02,ry=Math.random()*PI,cx=Math.cos(ry)*w,cz=Math.sin(ry)*w,lean=(Math.random()-.5)*.12,tx=bx+lean,tz=bz+lean*.6;
-    pos.push(bx-cx,0,bz-cz, bx+cx,0,bz+cz, tx,h,tz);const d=[.07,.2,.035],t=[.2,.45,.08];col.push(...d,...d,...t)}
+    pos.push(bx-cx,0,bz-cz, bx+cx,0,bz+cz, tx,h,tz);const d=[.1,.33,.055],t=[.19,.6,.1];col.push(...d,...d,...t)}
   const geo=new R.BufferGeometry();geo.setAttribute('position',new R.Float32BufferAttribute(pos,3));geo.setAttribute('color',new R.Float32BufferAttribute(col,3));geo.computeVertexNormals();
   const n=new Float32Array(pos.length);for(let q=1;q<n.length;q+=3)n[q]=1;geo.setAttribute('normal',new R.BufferAttribute(n,3));// face-up normals so blades are lit like the lawn
   const mat=new R.MeshStandardMaterial({vertexColors:true,roughness:1,side:R.DoubleSide});
@@ -1087,7 +1106,7 @@ function loftBrick(w,h){const k=Math.round(w*4)+'_'+Math.round(h*4);if(!_lbM[k])
 function houseUp(g,i,W,D,E,H,y,wc,rc,mod,bare,sl){const up=new R.Group();g.add(up);const ry=g.rotation.y,c=Math.cos(ry),sn=Math.sin(ry),gx=g.position.x,gz=g.position.z;
   const ls=(x0,z0,x1,z1,y1,y0)=>{const P=[[x0,z0],[x1,z0],[x0,z1],[x1,z1]].map(([lx,lz])=>[gx+lx*c+lz*sn,gz-lx*sn+lz*c]),xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);sl.push(solid(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),y+y1,y+y0))};
   const fb=(w,h,d,m,lx,ly,lz,par=up)=>mesh(new R.BoxGeometry(w,h,d),m,lx,ly,lz,par,false);
-  const wm=(w,h)=>mod?loftBrick(w,h):bMat('siding',wc,w,h),wood=M(0xa87a4a),dark=M(0x7a5434),zb=-D/2-E;
+  const wm=(w,h)=>mod===true?loftBrick(w,h):mod?streetBrick(w,h,mod):bMat('siding',wc,w,h),wood=M(0xa87a4a),dark=M(0x7a5434),zb=-D/2-E;
   // stairs along the back wall: they live on the house group so you see them from downstairs too
   const N=12,rise=H/N,run=.65,sx0=-4.4,sz0=zb+.2,sz1=zb+1.6;
   for(let k=0;k<N;k++){const a=sx0+k*run,top=(k+1)*rise;fb(run,top,sz1-sz0,k%2?wood:dark,a+run/2,top/2,(sz0+sz1)/2,g);fb(run+.02,.05,sz1-sz0+.06,M(0xc9a372),a+run/2,top+.01,(sz0+sz1)/2,g);ls(a,sz0,a+run,sz1,top,0)}
@@ -1098,10 +1117,10 @@ function houseUp(g,i,W,D,E,H,y,wc,rc,mod,bare,sl){const up=new R.Group();g.add(u
   ls(-W/2,hz,W/2,D/2,H,H-.25);ls(sxe,zb,W/2,hz,H,H-.25);
   for(let k=0;k<8;k++)fb(.06,1,.06,M(0xfff8ec),-W/2+.4+k*(sxe+W/2-.6)/7,H+.5,hz+.05);fb(sxe+W/2-.3,.08,.1,wood,(sxe-W/2)/2+.15,H+1,hz+.05);ls(-W/2,hz,-1.5,hz+.15,H+1.1,H);
   // second-storey walls (solid to walk into), inset a little on the Modern Loft so its own walls cover them
-  const ins=mod?.2:0,H2=H,y2=H+H2/2,uw=(w,d,lx,lz)=>{fb(w,H2,d,wm(Math.max(w,d),H2),lx,y2,lz);ls(lx-w/2,lz-d/2,lx+w/2,lz+d/2,H*2,H)};
+  const ins=mod===true?.2:0,H2=H,y2=H+H2/2,uw=(w,d,lx,lz)=>{fb(w,H2,d,wm(Math.max(w,d),H2),lx,y2,lz);ls(lx-w/2,lz-d/2,lx+w/2,lz+d/2,H*2,H)};
   uw(W-ins*2,.3,0,D/2-ins);uw(W-ins*2,.3,0,zb+ins);uw(.3,D+E-ins*2,-W/2+ins,-E/2);uw(.3,D+E-ins*2,W/2-ins,-E/2);
-  fb(W+.14,.22,D+E+.14,M(mod?0x26262a:0xfff8ec),0,H+.02,-E/2);// trim band between the floors
-  if(!mod){for(const s2 of[-1,1]){fb(1.9,1.5,.08,M(0xffffff),s2*3,H+1.9,D/2+.17);fb(1.6,1.2,.08,glassMat,s2*3,H+1.9,D/2+.21);fb(1.9,1.5,.08,M(0xffffff),s2*3,H+1.9,zb-.17);fb(1.6,1.2,.08,glassMat,s2*3,H+1.9,zb-.21)}
+  fb(W+.14,.22,D+E+.14,M(mod===true?0x26262a:0xfff8ec),0,H+.02,-E/2);// trim band between the floors
+  if(mod!==true){for(const s2 of[-1,1]){fb(1.9,1.5,.08,M(0xffffff),s2*3,H+1.9,D/2+.17);fb(1.6,1.2,.08,glassMat,s2*3,H+1.9,D/2+.21);fb(1.9,1.5,.08,M(0xffffff),s2*3,H+1.9,zb-.17);fb(1.6,1.2,.08,glassMat,s2*3,H+1.9,zb-.21)}
     fb(1.2,1.6,.08,M(0xffffff),0,H+1.9,D/2+.17);fb(1,1.4,.08,glassMat,0,H+1.9,D/2+.21);for(const s2 of[-1,1]){fb(.08,1.5,1.9,M(0xffffff),s2*(W/2+.17),H+1.9,0);fb(.08,1.2,1.6,glassMat,s2*(W/2+.21),H+1.9,0)}}
   // a bedroom upstairs in the furnished houses
   if(!bare){fb(1.9,.45,2.6,M(0xffffff),-3,H+.35,1.6);fb(1.9,.12,2,M(rc),-3,H+.62,1.9);fb(1.9,.25,.6,M(0xfff8ec),-3,H+.7,.55);fb(2,1.1,.15,dark,-3,H+.6,.25);
@@ -1110,6 +1129,42 @@ function houseUp(g,i,W,D,E,H,y,wc,rc,mod,bare,sl){const up=new R.Group();g.add(u
     {const pt=mesh(new R.CylinderGeometry(.25,.2,.4,10),M(0xd95e00),4.3,H+.2,-.4,up,false);sph(.45,0x3f9a45,4.3,H+.7,-.4,up,false)}
     {mesh(new R.CylinderGeometry(.25,.2,.4,10),M(0xd95e00),4.3,.2,-5.2,g,false);sph(.45,0x3f9a45,4.3,.7,-5.2,g,false);const ck=cyl(.25,.25,.05,0xffffff,4.82,2.4,-5.2,g,false,16);ck.rotation.z=PI/2}const ru=mesh(new R.CircleGeometry(1.3,24),M(0xffd0e0),0,H+.02,1.4,up,false);ru.rotation.x=-PI/2;fb(.8,.6,.5,wood,-1.3,H+.3,.6)}
   return up}
+
+// Street brick in two real-world looks: 'vic' = red Victorian brick with cream mortar, 'geo' = darker red-brown Georgian brick. Colour + normal map, like the Modern Loft's.
+const _sbT={},_sbM={};
+function streetBrickTex(kind){if(_sbT[kind])return _sbT[kind];const N=256,c=document.createElement('canvas'),n=document.createElement('canvas');c.width=c.height=n.width=n.height=N;const x=c.getContext('2d'),y=n.getContext('2d');
+  const pal=kind==='vic'?['#9c3f2c','#a8452f','#93392a','#b14e36','#8a3627','#a24a35','#b85a3e']:['#7d3428','#873a2c','#733024','#8f4030','#6c2d23','#804033','#93463a'],rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(kind==='vic'?517:991);
+  x.fillStyle=kind==='vic'?'#cfc3ad':'#b9ad9a';x.fillRect(0,0,N,N);const hm=new Float32Array(N*N);const RH=16,MG=3;
+  for(let r=0;r<N/RH;r++){let bx=-((r%2)*24)-4;while(bx<N){const L=48,x0=bx+MG,x1=bx+L,y0=r*RH+MG,y1=(r+1)*RH;x.fillStyle=pal[Math.floor(rnd()*pal.length)];const pts=[[x0,x1]];if(x0<0)pts.push([x0+N,x1+N]);if(x1>N)pts.push([x0-N,x1-N]);
+    for(const [a,b] of pts){x.fillRect(a,y0,b-a,y1-y0);for(let i=0;i<30;i++){x.fillStyle=`rgba(${rnd()<.5?'30,10,5':'255,220,190'},${(rnd()*.14).toFixed(3)})`;x.fillRect(a+rnd()*(b-a),y0+rnd()*(y1-y0),1+rnd()*4,1+rnd()*2)}
+      for(let yy=y0;yy<y1;yy++)for(let xx=Math.max(0,Math.ceil(a));xx<Math.min(N,b);xx++){const e=Math.min(xx-a,b-xx,yy-y0,y1-yy);hm[yy*N+xx]=Math.min(1,.3+e*.35)+(rnd()-.5)*.15}}
+    bx+=L}}
+  const id=y.createImageData(N,N),H=(i,j)=>hm[((j+N)%N)*N+((i+N)%N)];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(H(i-1,j)-H(i+1,j))*2.2,dy=(H(i,j-1)-H(i,j+1))*2.2,l=Math.hypot(dx,dy,1),o=(j*N+i)*4;id.data[o]=(dx/l*.5+.5)*255;id.data[o+1]=(-dy/l*.5+.5)*255;id.data[o+2]=(1/l*.5+.5)*255;id.data[o+3]=255}
+  y.putImageData(id,0,0);const t=new R.CanvasTexture(c),tn=new R.CanvasTexture(n);t.encoding=R.sRGBEncoding;for(const q of[t,tn]){q.wrapS=q.wrapT=R.RepeatWrapping;q.anisotropy=4}return _sbT[kind]=[t,tn]}
+function streetBrick(w,h,kind){const k=kind+Math.round(w*4)+'_'+Math.round(h*4);if(!_sbM[k]){const [t,tn]=streetBrickTex(kind),a=t.clone(),b=tn.clone();a.needsUpdate=b.needsUpdate=true;a.repeat.set(w/2,h/2);b.repeat.copy(a.repeat);_sbM[k]=new R.MeshStandardMaterial({map:a,normalMap:b,normalScale:new R.Vector2(1.3,1.3),roughness:.95})}return _sbM[k]}
+// Victorian bay-and-gable (a classic city row-house look): steep main roof, a tall front gable with white trim, and a two-storey bay window
+function vicRoof(roof,W,D,H,wc,rc){const br=streetBrick(6,3,'vic'),wh=M(0xfff8ec),gm=M(0x3d3f45);
+  mesh(gableGeo(W+.6,D+.8,3),[br,gm],0,H,0,roof);
+  const gx=-2.4,gw=5.2,gd=5,gh=3.6,gz=D/2-gd/2+.35;{const fg=mesh(gableGeo(gd,gw,gh),[br,gm],gx,H,gz,roof);fg.rotation.y=PI/2}
+  const L=Math.hypot(gw/2,gh),an=Math.atan2(gh,gw/2);for(const sx of[-1,1]){const t=box(L+.1,.28,.14,0xfff8ec,gx+sx*gw/4,H+gh/2,D/2+.42,roof,false);t.rotation.z=-sx*an;for(let k=1;k<6;k++){const f=k/6;sph(.07,0xfff8ec,gx+sx*gw/2*(1-f),H+gh*f-.22,D/2+.46,roof,false)}}
+  cyl(.04,.07,.7,0xfff8ec,gx,H+gh+.3,D/2+.42,roof,false,8);
+  {const w=box(1,1.3,.1,wh,gx,H+1.4,D/2+.4,roof,false);box(.8,1.1,.1,glassMat,gx,H+1.4,D/2+.44,roof,false);const a=cyl(.5,.5,.1,0xfff8ec,gx,H+2.05,D/2+.4,roof,false,16);a.rotation.x=PI/2;const a2=cyl(.4,.4,.1,glassMat,gx,H+2.05,D/2+.44,roof,false,16);a2.rotation.x=PI/2}
+  // bay window: three faces, both floors
+  const bx=-2.9,bw=2.4,bd=.9,bh=H-.4,bz=D/2+bd/2;mesh(new R.BoxGeometry(bw,bh,bd),br,bx,bh/2+.2,bz,roof,false);box(bw+.3,.18,bd+.3,0xfff8ec,bx,bh+.25,bz,roof,false);box(bw+.2,.14,bd+.2,0xfff8ec,bx,H/2,bz,roof,false);
+  for(const fy of[1.7,H/2+1.7])for(const [lx,lz,ry,ww] of[[0,bd/2+.03,0,1.2],[-bw/2-.03,0,-PI/2,.5],[bw/2+.03,0,PI/2,.5]]){const fr=box(ww+.2,1.5,.08,0xfff8ec,bx+lx,fy,bz+lz,roof,false);fr.rotation.y=ry;const gl=box(ww,1.3,.08,glassMat,bx+lx+Math.sin(ry)*.04,fy,bz+lz+Math.cos(ry)*.04,roof,false);gl.rotation.y=ry}
+  {const ch=mesh(new R.BoxGeometry(.8,2.4,.8),br,3.4,H+1.9,-1,roof,false);box(1,.2,1,0x6b4a3a,3.4,H+3.15,-1,roof,false)}}
+// Craftsman: low wide roof with deep eaves and brackets, a shed dormer and chunky porch columns on stone bases
+function craftRoof(roof,W,D,H,wc,rc){mesh(gableGeo(W+2.4,D+2.2,2.2),[M(wc),M(rc)],0,H,0,roof);
+  for(const sx of[-1,1])for(const z of[-2,1,4])box(.15,.5,.5,0xfff8ec,sx*(W/2+.5),H+.1,z-D/2+4,roof,false);
+  {const dz=D/2-1.6;box(4,1.1,1.6,wc,0,H+.9,dz,roof,false);const sr=box(4.6,.15,2.4,rc,0,H+1.55,dz-.1,roof,false);sr.rotation.x=.14;for(const x of[-1.1,0,1.1]){box(.8,.7,.08,0xfff8ec,x,H+.95,dz+.82,roof,false);box(.62,.52,.08,glassMat,x,H+.95,dz+.86,roof,false)}}
+  for(const sx of[-1,1]){const px=sx*1.45;box(.75,1,.75,0x8f8a80,px,.5,D/2+1.9,roof,false);cyl(.22,.32,2.1,0xfff8ec,px,2.05,D/2+1.9,roof,false,4)}
+  {const ch=mesh(new R.BoxGeometry(.9,2,.9),brickMat(),-W/2-.2,H+.6,-1,roof,false)}}
+// Georgian: symmetrical red-brown brick, low hip roof with a white cornice, black shutters, a pediment over the door and twin chimneys
+function geoRoof(roof,W,D,H,wc,rc){const br=streetBrick(4,3,'geo');const rcn=mesh(new R.ConeGeometry(7.4,2.4,4),M(0x3a3c42),0,H+1.2,0,roof);rcn.rotation.y=PI/4;rcn.scale.set(1,1,(D+.6)/10.75);
+  box(W+.5,.35,D+.5,0xfff8ec,0,H+.05,0,roof,false);for(let k=0;k<12;k++)box(.18,.18,.2,0xfff8ec,-W/2+.4+k*(W-.8)/11,H-.2,D/2+.2,roof,false);
+  for(const sx of[-1,1]){const ch=mesh(new R.BoxGeometry(1.2,2.6,.7),br,sx*(W/2-.4),H+1.2,0,roof,false);box(1.4,.2,.9,0xfff8ec,sx*(W/2-.4),H+2.55,0,roof,false)}
+  for(const s2 of[-1,1])for(const q of[-1,1]){box(.4,1.5,.08,0x1d1d1f,s2*3+q*1.15,H/2+1.9,D/2+.22,roof,false)}
+  {const pd=mesh(gableGeo(.3,2.8,.7),[M(0xfff8ec),M(0xfff8ec)],0,H/2-.5,D/2+.25,roof,false);for(const sx of[-1,1])box(.22,H/2-.6,.12,0xfff8ec,sx*1.25,(H/2-.6)/2,D/2+.22,roof,false)}}
 
 // ⭐ Modern Loft: a two-storey modern house. Tan brick main block, a cream stucco tower over the garage with a slanted dark roof, tall black-framed windows, black flat canopies, a wood front door, a dark garage door and a paver driveway.
 const loftDark=M(0x26262a),loftFrame=M(0x1b1b1e),fbox=(w,h,d,c,x,y,z,par,sh)=>mesh(new R.BoxGeometry(w,h,d),c,x,y,z,par,sh),loftCol=wc=>new R.Color(0xf6efdc).lerp(new R.Color(wc),.28).getHex();
@@ -1146,7 +1201,8 @@ function loftRoof(roof,W,D,Ht,wc){const H=Ht/2,st=bMat('stucco',loftCol(wc),6,3.
   // big black-framed windows on the tower, a pair stacked on each side
   for(const [x,y,w,h] of[[1.2,H+1.7,1.7,2.4],[4.3,H+1.6,1.8,2.6],[5.6,top+.7,2.4,.9]])loftWin(roof,w,h,x,y,D/2+.06);
   loftWin(roof,1.4,1.4,-2.7,H+1.8,D/2+.06)}
-function houseRoof(roof,v,W,D,H,wc,rc){if(v===6)return loftRoof(roof,W,D,H,wc);const chim=(x,z,y)=>{box(.8,2.2,.8,0x9a6a55,x,y+.6,z,roof);box(1,.22,1,0x6b4a3a,x,y+1.75,z,roof,false)};
+function hDef(i){return[0,1,2,3,4,5,7,8,9][i%9]}
+function houseRoof(roof,v,W,D,H,wc,rc){if(v===6)return loftRoof(roof,W,D,H,wc);if(v===7)return vicRoof(roof,W,D,H,wc,rc);if(v===8)return craftRoof(roof,W,D,H,wc,rc);if(v===9)return geoRoof(roof,W,D,H,wc,rc);const chim=(x,z,y)=>{box(.8,2.2,.8,0x9a6a55,x,y+.6,z,roof);box(1,.22,1,0x6b4a3a,x,y+1.75,z,roof,false)};
   if(v===0||v===4){const rcn=mesh(new R.ConeGeometry(7.6,3,4),rc,0,H+1.5,0,roof);rcn.rotation.y=PI/4;rcn.scale.set(1,1,(D+.6)/10.75);chim(-2.6,-1.4,H+1.4);box(W+.3,.18,D+.3,shade(rc,.8),0,H+.05,0,roof,false)}
   else if(v===1){mesh(gableGeo(W+.8,D+1,2.8),[M(wc),M(rc)],0,H,0,roof);chim(2.8,-1.6,H+1.4);for(const sx of[-1,1]){const rw=cyl(.45,.45,.08,0xffffff,sx*(W/2+.42),H+1,0,roof,false,16);rw.rotation.z=PI/2;const rw2=cyl(.36,.36,.1,glassMat,sx*(W/2+.44),H+1,0,roof,false,16);rw2.rotation.z=PI/2}}
   else if(v===2){const b=H/2;const bal=box(3.2,.15,1.2,0xffffff,0,b+.1,D/2+.6,roof,false);for(let k=0;k<7;k++)box(.07,.7,.07,0xffffff,-1.5+k*.5,b+.5,D/2+1.15,roof,false);box(3.2,.08,.08,0xffffff,0,b+.85,D/2+1.15,roof,false);
@@ -1157,8 +1213,8 @@ function houseRoof(roof,v,W,D,H,wc,rc){if(v===6)return loftRoof(roof,W,D,H,wc);c
     for(const sx of[-1,1]){const dm=new R.Group();dm.position.set(sx*2.5,H+1.1,3.4);roof.add(dm);box(1.4,1.2,1.4,wc,0,0,0,dm,false);box(1,.8,.1,glassMat,0,0,.72,dm,false);const dr=mesh(gableGeo(1.9,1.8,.8),rc,0,.6,0,dm,false);dr.rotation.y=PI/2}}}
 function garage(g,W,D,H,wc,rc){const x=W/2+1.6;box(3.2,H-.6,D-1,bMat('siding',wc,D-1,H-.6),x,(H-.6)/2,-.5,g);const gd=box(2.6,2.2,.1,0xfff8ec,x,1.1,D/2-.98,g,false);for(let k=0;k<4;k++)box(2.6,.05,.04,0xd9d4c8,x,.4+k*.5,D/2-.92,g,false);
   box(3.6,.3,D-.6,rc,x,H-.45,-.5,g);const dw=mesh(new R.PlaneGeometry(2.8,4),M(0x9aa3ad),x,.05,D/2+1.5,g,false);dw.rotation.x=-PI/2}
-function house(i,x,z,face,y=0,hv0,hc0,hh){const hc=hc0??i%HCOL.length,[wc,rc]=HCOL[hc%HCOL.length],W=10,D=8,H=3.6,E=3.6,g=new R.Group(),sp0=houseSpots.length,sl=[];const mod=hv0===6;g.position.set(x,y,z);g.rotation.y=face===2?PI/2:face===-2?-PI/2:face>0?0:PI;scene.add(g);const ws=[];
-  const wall=(w,d,lx,lz)=>{box(w,H,d,mod?loftBrick(Math.max(w,d),H):bMat('siding',wc,Math.max(w,d),H),lx,H/2,lz,g);box(w+.12,.4,d+.12,mod?0x8f8a80:shade(wc,.6),lx,.2,lz,g,false);ws.push([w,d,lx,lz])};
+function house(i,x,z,face,y=0,hv0,hc0,hh){const hc=hc0??i%HCOL.length,[wc,rc]=HCOL[hc%HCOL.length],W=10,D=8,H=3.6,E=3.6,g=new R.Group(),sp0=houseSpots.length,sl=[];const mod=hv0===6,hv_=hv0??hDef(i),brk=hv_===7?'vic':hv_===9?'geo':null;g.position.set(x,y,z);g.rotation.y=face===2?PI/2:face===-2?-PI/2:face>0?0:PI;scene.add(g);const ws=[];
+  const wall=(w,d,lx,lz)=>{box(w,H,d,mod?loftBrick(Math.max(w,d),H):brk?streetBrick(Math.max(w,d),H,brk):bMat('siding',wc,Math.max(w,d),H),lx,H/2,lz,g);box(w+.12,.4,d+.12,mod?0x8f8a80:shade(wc,.6),lx,.2,lz,g,false);ws.push([w,d,lx,lz])};
   wall(3.1,.3,-3.45,-D/2);wall(5.1,.3,2.45,-D/2);box(1.8,1,.3,mod?loftBrick(1.8,1):bMat('siding',wc,1.8,1),-1,H-.5,-D/2,g,false);wall(.3,D,-W/2,0);wall(.3,D,W/2,0);wall(.3,E,-W/2,-D/2-E/2);wall(.3,E,W/2,-D/2-E/2);wall(W,.3,0,-D/2-E);wall((W-2.2)/2,.3,-(W+2.2)/4,D/2);wall((W-2.2)/2,.3,(W+2.2)/4,D/2);box(2.2,.8,.3,wc,0,H-.4,D/2,g);
   if(!mod)for(const sx of[-1,1]){box(1.9,1.5,.1,0xffffff,sx*3,2,D/2+.12,g,false);box(1.6,1.2,.1,glassMat,sx*3,2,D/2+.17,g,false);box(.07,1.2,.04,0xffffff,sx*3,2,D/2+.23,g,false);box(1.6,.07,.04,0xffffff,sx*3,2,D/2+.23,g,false);
     for(const q of[-1,1])box(.42,1.4,.08,rc,sx*3+q*1.2,2,D/2+.2,g,false);box(1.7,.3,.36,0x8a5a32,sx*3,1.15,D/2+.32,g,false);for(let f=0;f<5;f++)sph(.12,[0xff5da2,0xffc83d,0xffffff,0xd8322a,0xb48aff][(f+i)%5],sx*3-.64+f*.32,1.36,D/2+.34,g,false);
@@ -1168,7 +1224,7 @@ function house(i,x,z,face,y=0,hv0,hc0,hh){const hc=hc0??i%HCOL.length,[wc,rc]=HC
   if(!mod){const pc=box(3.4,.14,2.1,rc,0,H-.15,D/2+1.05,g,false);pc.rotation.x=.12;const pl=sph(.13,0xfff2b0,1.6,H-1.1,D/2+.25,g,false);pl.material=lampMat}
   {const pt=mesh(new R.PlaneGeometry(1.6,3.2),M(0xd9c9a8),0,.045,D/2+3.4,g,false);pt.rotation.x=-PI/2;cyl(.05,.05,1.1,0x6b4a2a,1.6,.55,D/2+3.6,g,false,6);box(.35,.35,.55,[0x2b6fd1,0xd8322a,0x3f9a45][i%3],1.6,1.2,D/2+3.6,g,false);box(.04,.3,.06,0xd8322a,1.8,1.35,D/2+3.4,g,false)}
   const fl=mesh(new R.PlaneGeometry(W-.4,D-.4),M(0xc9a372),0,.06,0,g,false);fl.rotation.x=-PI/2;{const f2=mesh(new R.PlaneGeometry(W-.4,E),M(0xb8925f),0,.06,-D/2-E/2,g,false);f2.rotation.x=-PI/2}
-  const roof=new R.Group();g.add(roof);const hv=hv0??i%6;const up=houseUp(g,i,W,D,E,H,y,wc,rc,mod,hh&&hh.bare,sl);roof.position.z=-E/2;houseRoof(roof,hv,W,D+E,H*2,wc,rc);realHouse(roof,rc);if(hv===4){garage(g,W,D,H,wc,rc);ws.push([3.2,D-1,W/2+1.6,-.5])}if(hv===6){loftGround(g,W,D,H,wc,E);ws.push([3.4,D+E,W/2+1.7,-E/2])}
+  const roof=new R.Group();g.add(roof);const hv=hv0??hDef(i);const up=houseUp(g,i,W,D,E,H,y,wc,rc,mod||brk,hh&&hh.bare,sl);roof.position.z=-E/2;houseRoof(roof,hv,W,D+E,H*2,wc,rc);realHouse(roof,rc);if(hv===4){garage(g,W,D,H,wc,rc);ws.push([3.2,D-1,W/2+1.6,-.5])}if(hv===6){loftGround(g,W,D,H,wc,E);ws.push([3.4,D+E,W/2+1.7,-E/2])}
   if(!(hh&&hh.bare)){box(1.8,.5,3,0xffffff,-3.4,.35,-1.8,g);box(1.8,.3,.9,0xff8fc4,-3.4,.7,-2.9,g);box(1.6,.1,1.6,0x8a5a32,2.6,1,-1.6,g);for(const sx of[-1,1])for(const sz of[-1,1])box(.12,1,.12,0x8a5a32,2.6+sx*.7,.5,-1.6+sz*.7,g,false);
   const rug=mesh(new R.CircleGeometry(1.4,24),M(rc),0,.08,.6,g,false);rug.rotation.x=-PI/2;box(.8,1.4,.8,0x6b4a2a,3.8,.7,2.6,g);const plant=sph(.5,0x3f9a45,3.8,1.7,2.6,g);
   {const ry=g.rotation.y,wp=(lx,lz)=>[x+lx*Math.cos(ry)+lz*Math.sin(ry),z-lx*Math.sin(ry)+lz*Math.cos(ry)];const sp=(lx,lz,hint,msgs,f0)=>{const [sx,sz]=wp(lx,lz);houseSpots.push({x:sx,z:sz,r:1.2,y,near:false,hint,fn:()=>{toast(msgs[Math.floor(Math.random()*msgs.length)],2200);snd(f0,.08,'triangle',.07);setTimeout(()=>snd(f0*1.25,.1,'triangle',.07),90)}})};
@@ -1898,14 +1954,14 @@ function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+
 function townSpotAction(){if(me.drive)return false;for(const s of townSpots)if(s.near){s.fn();return true}return false}
 let townLatch=false,myHouse=-1;
 // House market (our own take): every free house has an address, a style and a price in golden oranges. Step on its mat to see it and buy it, or browse them all from the Home button.
-const HSTYLE=['Cozy Cottage','Gable House','Two-Story with Balcony','Modern Flat-Roof','House with Garage','A-Frame Cabin','⭐ Modern Loft'],HBEDS=[1,2,3,2,3,1,4];
+const HSTYLE=['Cozy Cottage','Gable House','Two-Story with Balcony','Modern Flat-Roof','House with Garage','A-Frame Cabin','⭐ Modern Loft','Victorian Bay-and-Gable','Craftsman House','Georgian Brick'],HBEDS=[1,2,3,2,3,1,4,3,3,4];
 const HAREAS=['Town Center','Maple Lane','Orange Grove','Sunny Acres','Hillside','Mansion Hill'];
 function hArea(h){const lz=h.z-TNZ;if(h.big)return'Mansion Hill';if(h.x<-100)return'Hillside';if(h.x>100)return'Sunny Acres';if(lz>140)return'Orange Grove';if(lz>95)return'Maple Lane';return'Town Center'}
-function hStyle(h){return h.big?'Mansion':h.lot?'Empty lot':HSTYLE[h.v??h.i%6]}
-function hBeds(h){return h.big?5:HBEDS[h.v??h.i%6]}
+function hStyle(h){return h.big?'Mansion':h.lot?'Empty lot':HSTYLE[h.v??hDef(h.i)]}
+function hBeds(h){return h.big?5:HBEDS[h.v??hDef(h.i)]}
 function hFrom(h){return h.big?900:Math.min(...HSTYLE.map((_,v)=>hPrice(h,v)))}
 function hAddr(h){return`${h.i+1} ${hArea(h)}`}
-function hPrice(h,v){return 0;if(h.big)return 900;const b=[60,75,150,130,170,95,200][v??h.v??h.i%6],k={'Town Center':1.5,'Maple Lane':1,'Orange Grove':1.1,'Sunny Acres':1.2,'Hillside':1.4}[hArea(h)]||1;return Math.round(b*k/5)*5}
+function hPrice(h,v){return 0;if(h.big)return 900;const b=[60,75,150,130,170,95,200,160,150,180][v??h.v??hDef(h.i)],k={'Town Center':1.5,'Maple Lane':1,'Orange Grove':1.1,'Sunny Acres':1.2,'Hillside':1.4}[hArea(h)]||1;return Math.round(b*k/5)*5}
 function hHomes(){if(!Array.isArray(save.homes))save.homes=[];save.homes=save.homes.filter(i=>houses[i]&&!houses[i].npcOwner);return save.homes}
 function hMine(h){return hHomes().includes(h.i)}
 function hTaken(h){if(h.npcOwner)return h.npcOwner;for(const id in net.remotes){const r=net.remotes[id];if(r.area==='lobby'&&r.hs===h.i)return r.name||'Someone'}return''}
@@ -1934,7 +1990,7 @@ function upDoor(h,dt){if(!h.door)return;if(hLocked(h)&&h.dOpen!==false&&!hInside
 function hBuild(h,v,c,bare){bare=!!bare;if(h.v===v&&h.c===c&&!!h.bare===bare&&h.g)return;scene.remove(h.g);h.bare=bare;if(h.dspots)for(const sp of h.dspots){const k=townSpots.indexOf(sp);if(k>=0)townSpots.splice(k,1)}h.dspots=null;h.dg=null;for(const b of h.solids||[])b.on=false;for(const sp of h.spots||[]){sp.off=true;const k=townSpots.indexOf(sp);if(k>=0)townSpots.splice(k,1)}house(h.i,h.x,h.z,h.face,h.y||0,v,c,h);if(bare)hDeco(h)}
 // which houses stand: NPC homes, mine, and other players' homes; the rest are lots
 let hSyncT=0;function hSync(dt){if((hSyncT-=dt)>0)return;hSyncT=.5;const rem={};for(const id in net.remotes){const r=net.remotes[id];if(r.area==='lobby'&&r.hs>=0)rem[r.hs]=r.hv}for(const h of houses)h.rLock=false;for(const id in net.remotes){const r=net.remotes[id];if(r.area==='lobby'&&r.hs>=0&&r.hl&&houses[r.hs])houses[r.hs].rLock=true}
-  const hv=save.hv&&typeof save.hv==='object'?save.hv:(save.hv={});for(const h of houses){if(h.big)continue;let want=null;if(h.npcOwner)want=[h.i%6,h.i%HCOL.length];else if(hMine(h))want=Array.isArray(hv[h.i])?hv[h.i]:[h.i%6,h.i%HCOL.length];else if(h.i in rem){const q=rem[h.i];want=q>=0?[(q>>4)%HSTYLE.length,(q&15)%HCOL.length]:[h.i%6,h.i%HCOL.length]}
+  const hv=save.hv&&typeof save.hv==='object'?save.hv:(save.hv={});for(const h of houses){if(h.big)continue;let want=null;if(h.npcOwner)want=[hDef(h.i),h.i%HCOL.length];else if(hMine(h))want=Array.isArray(hv[h.i])?hv[h.i]:[hDef(h.i),h.i%HCOL.length];else if(h.i in rem){const q=rem[h.i];want=q>=0?[(q>>4)%HSTYLE.length,(q&15)%HCOL.length]:[hDef(h.i),h.i%HCOL.length]}
     if(want){hBuild(h,want[0]|0,want[1]|0,!h.npcOwner&&hMine(h));if(h.lot!==false)hLot(h,false)}else if(!h.lot)hLot(h,true)}}
 
 // Decorating your own house: furniture you place, turn, move, recolour and remove, plus wall and floor paint. Saved in save.deco[house] = {it:[[kind,lx,lz,quarterTurns,colour]], w, f}
@@ -2970,7 +3026,7 @@ function upWay(){const t=!!me&&state==='lobby'&&inTown();if(wm.on&&!t)wmOpen(fal
 
 /* ---------- Capy Town forest: a thick forest all around the town + little woods inside ---------- */
 function plantForest(){try{realTown()}catch(e){console.warn('realTown',e)}const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(4242);const X0=-TNW,X1=TNW,Z0=TNZ-TND,Z1=TNZ+TNS;
-  {const fl=mesh(new R.PlaneGeometry(TNW*2+340,TND+TNS+110),new R.MeshStandardMaterial({map:canvasTex('#4f8f3c',['#3f7a30','#5a9a44','#376b2a'],160,20,14),roughness:1}),70,-.3,TNZ+(TNS-TND)/2+35,scene,false);fl.rotation.x=-PI/2;fl.receiveShadow=true}
+  {const gt=grassTex('#6fbf55',false).clone();gt.needsUpdate=true;gt.repeat.set((TNW*2+340)/7,(TND+TNS+110)/7);const fl=mesh(new R.PlaneGeometry(TNW*2+340,TND+TNS+110),new R.MeshStandardMaterial({map:gt,color:0xe0e8dc,roughness:1}),70,-.3,TNZ+(TNS-TND)/2+35,scene,false);fl.rotation.x=-PI/2;fl.receiveShadow=true}
   const P=[];// [x,z,scale,type]
   const out=(x,z)=>x<X0-2||x>X1+2||z<Z0-2||z>Z1+2;
   let nP=0;for(let i=0;i<6000&&nP<1500;i++){const x=X0-95+rnd()*(X1-X0+190),z=Z0-18+rnd()*(Z1-Z0+95);if(!out(x,z))continue;const d=Math.max(X0-x,x-X1,Z0-z,z-Z1);if(z<Z0&&d>16)continue;const t=[x,z,.9+rnd()*.9+Math.min(.6,d/80),rnd()<.62?0:1];nP++;if(x<X1)P.push(t)}
