@@ -2172,6 +2172,64 @@ function upNpcCars(dt){upCarKnock(dt);upDebris(dt);for(const c of npcCars){if(c.
     if(block==='me'){c.wait+=dt;c.beep-=dt;if(c.wait>1.2&&c.beep<=0){c.beep=7;if(Math.hypot(me.x-c.x,me.z-c.z)<12){toast(`${c.name}: Beep beep! Coming through!`,1600);snd(440,.15,'square',.05);setTimeout(()=>snd(440,.2,'square',.05),200)}}}else c.wait=0;
     const vx=tx-c.x,vz=tz-c.z,d=Math.hypot(vx,vz);if(d<2.2)c.i=(c.i+1)%c.P.length;else{const st=Math.min(d,c.sp*dt);c.x+=vx/d*st;c.z+=vz/d*st;const ta=Math.atan2(vx,vz);c.a+=wrap(ta-c.a)*Math.min(1,dt*5)}
     {const ox=c.x,oz=c.z-TNZ,d0=Math.hypot(ox,oz);if(d0<5.4&&d0>.01){c.x=ox/d0*5.4;c.z=TNZ+oz/d0*5.4}}c.g.position.set(c.x,groundH(c.x,c.z),c.z);c.g.rotation.y=c.a;carBox(c);c.cp.b.position.y=Math.sin(clock*9+c.x)*.02*Math.min(1,c.sp)}}
+
+// ---- More city: police patrol car, sky deck on the tallest tower, a street musician, steaming manholes, night fireworks over downtown, a taxi stand and a city park
+const city2={fw:null,notes:[],steam:[],cop:null,deck:null,taxi:null};
+{const hit=(x,z,r=.8)=>boxes.some(b=>b.on&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r);
+  // police patrol: a white car with a flashing light bar that loops the downtown streets
+  carLoop([[-130,206.2],[130,206.2],[130,255.8],[-130,255.8]],0xf4f4f4,3,'Officer Bun',1);
+  {const c=npcCars[npcCars.length-1];c.cop=1;const g=new R.Group();box(1.3,.14,.36,0x2b2b31,0,0,0,g,false);const rL=box(.55,.16,.3,0xff2a2a,-.32,.12,0,g,false),bL=box(.55,.16,.3,0x2a5bff,.32,.12,0,g,false);rL.material=new R.MeshBasicMaterial({color:0xff2a2a});bL.material=new R.MeshBasicMaterial({color:0x2a5bff});g.position.set(0,1.55,-.1);c.g.add(g);
+    for(const s2 of[-1,1]){const t=signBoard('POLICE',1.6,.32,'#1d3b8f',s2*1.02,.82,0,s2*PI/2,false);if(t){scene.remove(t);t.position.set(s2*1.02,.82,0);c.g.add(t)}}
+    city2.cop={c,rL,bL}}
+  // sky deck: lift at the foot of the tallest tower, railings, telescopes and a view from the roof
+  const tw=boxes.filter(b=>b.on&&b.y1>30&&b.z0>TNZ+180&&b.x1-b.x0<24&&b.x1-b.x0>6).sort((a,b)=>b.y1-a.y1)[0];
+  if(tw){const cx=(tw.x0+tw.x1)/2,cz=(tw.z0+tw.z1)/2,Y=tw.y1,w=tw.x1-tw.x0,d=tw.z1-tw.z0;
+    const toS=[[208,1],[254,-1],[208,-1],[254,1]].map(([lz,sd])=>[TNZ+lz+sd*5,sd]).sort((a,b)=>Math.min(Math.abs(a[0]-tw.z0),Math.abs(a[0]-tw.z1))-Math.min(Math.abs(b[0]-tw.z0),Math.abs(b[0]-tw.z1)))[0];
+    const fz=Math.abs(toS[0]-tw.z0)<Math.abs(toS[0]-tw.z1)?-1:1,ez=fz<0?tw.z0-1.4:tw.z1+1.4;
+    box(2.2,2.8,.15,0x9aa3ad,cx,1.4,fz<0?tw.z0-.08:tw.z1+.08,scene,false);box(1.8,2.4,.05,0x3a4250,cx,1.3,fz<0?tw.z0-.17:tw.z1+.17,scene,false);signBoard('SKY DECK ↑',2.8,.5,'#1d3b8f',cx,3.2,fz<0?tw.z0-.2:tw.z1+.2,fz<0?PI:0,false);
+    for(const [a,b,c2,e] of[[w,.1,0,d/2],[w,.1,0,-d/2],[.1,d,w/2,0],[.1,d,-w/2,0]]){box(a,.08,b,0xd9d4c8,cx+c2,Y+1.1,cz+e,scene,false);for(let k=-1;k<=1;k+=.25){const px=a>1?cx+k*w/2:cx+c2,pz=a>1?cz+e:cz+k*d/2;box(.06,1.1,.06,0xd9d4c8,px,Y+.55,pz,scene,false)}}
+    solid(tw.x0,tw.z0,tw.x1,tw.z0+.15,Y+1.2);solid(tw.x0,tw.z1-.15,tw.x1,tw.z1,Y+1.2);solid(tw.x0,tw.z0,tw.x0+.15,tw.z1,Y+1.2);solid(tw.x1-.15,tw.z0,tw.x1,tw.z1,Y+1.2);
+    box(w-.6,.04,d-.6,0x8a6a4a,cx,Y+.02,cz,scene,false);
+    const tel=[[cx-w/2+1,cz+fz*(d/2-1)],[cx+w/2-1,cz+fz*(d/2-1)]];for(const [x,z] of tel){cyl(.05,.08,1.1,0x2b2b31,x,Y+.55,z,scene,false,8);const t=cyl(.12,.08,.7,0x2b6fd1,x,Y+1.2,z,scene,false,10);t.rotation.x=PI/2*fz;t.rotation.z=.2;
+      townSpots.push({x:x,z:z-fz*.9,r:1.1,y:Y,near:false,hint:'Tap Fire to look through the telescope',fn:()=>{const L=['You can see the airport from up here!','Is that a rocket on the launch pad?','You spot a capybara waving from Maple Lane!','The forest looks tiny from up here.','You can see your house!'];toast('🔭 '+L[Math.floor(Math.random()*L.length)],2200)}})}
+    townSpots.push({x:cx,z:ez,r:1.4,y:0,near:false,hint:'Tap Fire to take the lift to the Sky Deck',fn:()=>{snd(660,.2,'sine',.07,1320);me.x=cx;me.z=cz;me.y=Y;me.vy=0;toast('🏙️ Welcome to the Sky Deck! '+Math.round(Y)+' m up.',2200)}});
+    townSpots.push({x:cx,z:cz,r:1.2,y:Y,near:false,hint:'Tap Fire to take the lift back down',fn:()=>{snd(1320,.2,'sine',.07,660);me.x=cx;me.z=ez+fz*1.2;me.y=0;me.vy=0;toast('Ding! Street level.',1400)}});
+    const sp=box(.9,.04,.9,0x2b6fd1,cx,Y+.05,cz,scene,false);city2.deck={x:cx,z:cz,y:Y,ez}}
+  // street musician with a guitar on the plaza
+  {let px=-34,pz=TNZ+214;for(let k=0;k<20&&hit(px,pz,1.2);k++)px+=3;const n=spawnNpc({name:'Busker Mo',x:px,z:pz,a:0,fur:NPCFUR[1%NPCFUR.length][0],bow:true,lines:['Got a song request? I only know happy ones!','Thanks for listening!','I play here every day.']});n.busk=1;
+    const gt=new R.Group();const bd=sph(.28,0xb5651d,0,0,0,gt,false);bd.scale.z=.35;box(.08,.08,.75,0x5a3a1a,0,0,-.0,gt,false).rotation.x=0;const nk=box(.07,.07,.7,0x5a3a1a,0,0,0,gt,false);nk.position.set(.35,.15,0);nk.rotation.z=-1.1;nk.scale.set(1,1,.1);gt.position.set(0,.9,.38);gt.rotation.y=0;n.m.g.add(gt);
+    box(.6,.18,.35,0x3a2a1a,px+.9,.09,pz+.4,scene,false);const hat=cyl(.18,.18,.12,0x2b2b31,px-.8,.06,pz+.6,scene,false,12);
+    city2.busk={n,x:px,z:pz};
+    const NOTES=[523,587,659,784,880,784,659,587];townSpots.push({x:px,z:pz+1.6,r:1.6,y:0,near:false,hint:'Tap Fire to tip the musician',fn:()=>{NOTES.forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle',.07),i*140));toast('🎸 Busker Mo plays you a song. Thanks for the tip!',2200)}})}
+  // music notes floating up from the busker
+  {const nc=document.createElement('canvas');nc.width=nc.height=64;const x=nc.getContext('2d');x.fillStyle='#fff';x.font='bold 52px sans-serif';x.textAlign='center';x.fillText('♪',32,50);const nt=new R.CanvasTexture(nc);
+    for(let i=0;i<6;i++){const sp=new R.Sprite(new R.SpriteMaterial({map:nt,color:[0xffc83d,0xff5da2,0x3fd0ff][i%3],transparent:true,depthWrite:false}));sp.scale.setScalar(.45);sp.visible=false;scene.add(sp);city2.notes.push({sp,t:i*.5})}}
+  // steaming manholes
+  {const mg=new R.CylinderGeometry(.5,.5,.03,16),mm=new R.MeshStandardMaterial({color:lin(0x3a3d44),roughness:.6,metalness:.5});for(const [x,lz] of[[-90,208],[-30,208],[26,254],[90,254],[0,230],[-130,232],[130,186],[52,270]]){const z=TNZ+lz;const m=new R.Mesh(mg,mm);m.position.set(x+1.8,.03,z+1.8);scene.add(m);city2.steam.push({x:x+1.8,z:z+1.8,t:Math.random()})}}
+  // taxi stand with a taxi that drives you to a random place in town
+  {let tx=-60,tz=TNZ+208-5.4;for(let k=0;k<20&&hit(tx,tz,1.6);k++)tx-=4;cyl(.05,.05,2.6,0x2b2b31,tx,1.3,tz,scene,false,8);signBoard('🚕 TAXI',1.2,.45,'#ffc83d',tx,2.6,tz,0,false);
+    const g=new R.Group();g.add(carMesh(0xffc83d));const sg=box(.7,.22,.3,0xfff8ec,0,1.5,-.1,g,false);g.position.set(tx+3,0,tz+2.3);g.rotation.y=PI/2;scene.add(g);solid(tx+.8,tz+1.4,tx+5.2,tz+3.2,1.5);
+    city2.taxi={x:tx,z:tz};
+    townSpots.push({x:tx,z:tz-1.2,r:1.6,y:0,near:false,hint:'Tap Fire to call a taxi',fn:()=>{const arr=(Array.isArray(wmPlaces)?wmPlaces:[]).filter(q=>q&&q.x!=null&&Math.hypot(q.x-me.x,q.z-me.z)>40);const pl=arr[Math.floor(Math.random()*arr.length)];
+      snd(880,.1,'square',.05);setTimeout(()=>snd(880,.1,'square',.05),160);if(!pl){toast('🚕 No taxis free right now.',1500);return}puff(me.x,1,me.z,0xffc83d,10,.3,3,.6);me.x=pl.x;me.z=pl.z;me.y=0;me.vy=0;toast('🚕 Beep beep! The taxi dropped you at '+pl.n+'.',2400)}})}
+  // fireworks over downtown at night
+  {const N=900,pos=new Float32Array(N*3),col=new Float32Array(N*3);const pts=new R.InstancedMesh(new R.OctahedronGeometry(.42,0),new R.MeshBasicMaterial({fog:false,transparent:true,blending:R.AdditiveBlending,depthWrite:false}),N);pts.instanceMatrix.setUsage(R.DynamicDrawUsage);const c0=new R.Color(0,0,0);for(let i=0;i<N;i++){pts.setColorAt(i,c0);pos[i*3+1]=-99}pts.frustumCulled=false;pts.visible=false;scene.add(pts);
+    city2.fw={pts,pos,col,v:new Float32Array(N*3),l:new Float32Array(N),c0:new Float32Array(N*3),n:0,t:0,shells:[],m:new R.Matrix4(),cc:new R.Color()}}
+}
+city2.up=dt=>upCity2(dt);
+const FWC=[[1,.3,.3],[1,.8,.2],[.3,.8,1],[.5,1,.4],[1,.4,.9],[1,1,1]];
+function upCity2(dt){if(!inTown())return;
+  const cp=city2.cop;if(cp){const on=Math.sin(clock*12)>0;cp.rL.material.color.setHex(on?0xff2a2a:0x400808);cp.bL.material.color.setHex(on?0x0a1440:0x2a5bff)}
+  const bk=city2.busk;if(bk){const near=Math.hypot(me.x-bk.x,me.z-bk.z)<22;for(const q of city2.notes){q.t+=dt;if(q.t>3)q.t=0;q.sp.visible=near;if(near){q.sp.position.set(bk.x+Math.sin(q.t*2+q.sp.id)*.5,1.6+q.t*.8,bk.z+.3);q.sp.material.opacity=1-q.t/3}}if(near&&bk.n.m.g.children.length)bk.n.m.g.rotation.z=Math.sin(clock*4)*.04}
+  for(const m of city2.steam){m.t-=dt;if(m.t<=0&&Math.hypot(me.x-m.x,me.z-m.z)<45){m.t=.35+Math.random()*.3;puff(m.x+(Math.random()-.5)*.4,.3,m.z+(Math.random()-.5)*.4,0xe8edf2,1,.5,.6,1.6)}}
+  const F=city2.fw;if(!F)return;const night=nkCur>.3&&me.z>TNZ+120;F.pts.visible=night||F.n>0;
+  if(night){F.t-=dt;if(F.t<=0){F.t=.8+Math.random()*1.4;const dv=cam.getWorldDirection(F.dv||(F.dv=new R.Vector3())),an=Math.atan2(dv.x,dv.z)+(Math.random()-.5)*1.6,rr=30+Math.random()*30;F.shells.push({x:me.x+Math.sin(an)*rr,z:me.z+Math.cos(an)*rr,y:2,vy:24+Math.random()*6,c:FWC[Math.floor(Math.random()*FWC.length)]});snd(300,.25,'sine',.03,900)}}
+  for(let k=F.shells.length-1;k>=0;k--){const s=F.shells[k];s.y+=s.vy*dt;s.vy-=14*dt;
+    if(s.vy<4){F.shells.splice(k,1);const n=70;for(let j=0;j<n;j++){const i=F.n%F.l.length;F.n++;const th=Math.random()*6.283,ph=Math.acos(2*Math.random()-1),sp=9+Math.random()*3;F.pos[i*3]=s.x;F.pos[i*3+1]=s.y;F.pos[i*3+2]=s.z;F.v[i*3]=Math.sin(ph)*Math.cos(th)*sp;F.v[i*3+1]=Math.cos(ph)*sp;F.v[i*3+2]=Math.sin(ph)*Math.sin(th)*sp;F.l[i]=1.6+Math.random()*.6;F.c0.set(s.c,i*3)}
+      const d=Math.hypot(me.x-s.x,me.z-s.z);snd(120,.4,'sawtooth',Math.max(.01,.08-d*.0005),40)}
+    else{const i=F.n%F.l.length;F.n++;F.pos[i*3]=s.x;F.pos[i*3+1]=s.y;F.pos[i*3+2]=s.z;F.v.fill(0,i*3,i*3+3);F.l[i]=.4;F.c0.set([1,.85,.5],i*3)}}
+  let alive=0;for(let i=0;i<F.l.length;i++){if(F.l[i]<=0){if(F.pos[i*3+1]!==-99){F.pos[i*3+1]=-99;F.m.makeScale(0,0,0);F.pts.setMatrixAt(i,F.m)}continue}F.l[i]-=dt;alive++;F.v[i*3+1]-=5*dt;F.v[i*3]*=.985;F.v[i*3+2]*=.985;F.pos[i*3]+=F.v[i*3]*dt;F.pos[i*3+1]+=F.v[i*3+1]*dt;F.pos[i*3+2]+=F.v[i*3+2]*dt;const f=Math.max(0,Math.min(1,F.l[i]));F.m.makeScale(f+.2,f+.2,f+.2);F.m.setPosition(F.pos[i*3],F.pos[i*3+1],F.pos[i*3+2]);F.pts.setMatrixAt(i,F.m);F.cc.setRGB(F.c0[i*3]*f,F.c0[i*3+1]*f,F.c0[i*3+2]*f);F.pts.setColorAt(i,F.cc)}
+  if(!alive&&!F.shells.length)F.n=0;F.pts.instanceMatrix.needsUpdate=true;if(F.pts.instanceColor)F.pts.instanceColor.needsUpdate=true}
 // ---- City buses: three lines that run to a timetable worked out from the clock, so everyone in town sees the same buses. They pull up at their stops, open the doors and wait. ----
 const BUSN=[{n:'Orange Line',c:0xff7a1a,h:'#d95e00',nb:2,C:[[-52,0],[52,0],[52,118],[-52,118]],S:[['Town Center',-26,0],['Mandarin Mall',52,30],['Capy School',52,62],['Maple Lane',0,118],['Capy Cinema',-52,88],['Capy Hospital',-52,56]]},
   {n:'Blue Line',c:0x2b6fd1,h:'#2b6fd1',nb:3,C:[[52,254],[52,0],[202,0,1],[130,0],[130,254]],S:[['Skyline Condos',52,231],['Orange Grove',52,150],['Mandarin Mall East',52,44],['Orange Bank',80,0],['Capy Airport',184,0,-1],['Sunny Acres',130,54],['Downtown South',92,254]]},
@@ -2273,7 +2331,7 @@ function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);ragSay-=dt;let cvx=me.drive?(
     if(d<2.8&&!me.drive&&Math.abs(me.y)<2&&n.gc<=0&&greetCD<=0){toast(`${n.name}: ${n.lines[Math.floor(Math.random()*n.lines.length)]}`,2600);n.gc=14;greetCD=3.5;snd(780+Math.random()*200,.07,'triangle',.05)}
     m.g.position.set(n.x,groundH(n.x,n.z),n.z);m.g.rotation.y=n.a||0;n.ph+=dt*n.mv*1.6;const k=Math.min(1,n.mv/3),sw=Math.sin(n.ph)*.6*k;m.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?sw:-sw);m.b.position.y=Math.abs(Math.sin(n.ph))*.07*k;
     for(const e of m.eyes)e.scale.y=((clock+n.blink)%3.4)<.12?.15:1;n.tag.visible=d<(n.route?14:6)}}
-function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);upBuses(dt);upCity(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);upGrass(dt);
+function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);upBuses(dt);upCity(dt);upCity2(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);upGrass(dt);
   sirenT=Math.max(0,sirenT-dt);truckLights.forEach((l,i)=>l.visible=sirenT<=0||((clock*6+i)%2)<1);
   for(const b of bldgs){const inside=Math.abs(me.x-b.x)<b.w/2&&Math.abs(me.z-b.z)<b.d/2&&me.y<b.y+b.h&&me.y>b.y-1;if(!b.condo)b.roof.visible=!inside;if(b.fire)b.fire.scale.setScalar(1+Math.sin(clock*9)*.15);
     if(b.pool&&Math.abs(me.x-b.pool.x)<b.pool.hw&&Math.abs(me.z-b.pool.z)<b.pool.hd&&me.y>b.top){poolT-=dt;if(poolT<=0){poolT=.5;puff(me.x,me.y+.6,me.z,0x9fe8ff,5,.15,2,.4);if(!b.swam){b.swam=1;toast('Splash! The water is lovely.',1400)}}}}
@@ -3791,7 +3849,7 @@ save.color=save.color??Math.floor(Math.random()*SCARVES.length);
 menuScreen();requestAnimationFrame(frame);
 initCloud();initRoom().then(()=>{updNet();if(state==='menu')$('netstat')&&($('netstat').innerHTML=netLine())});
 setInterval(()=>{if(state==='menu'&&$('netstat'))$('netstat').innerHTML=netLine()},3000);
-window.__cc={city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+window.__cc={city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
