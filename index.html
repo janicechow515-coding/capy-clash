@@ -1439,13 +1439,15 @@ function mansion(x,z,face,y,wc,rc){const b=bldg({x,z,y,w:16,d:12,h:4.4,floors:2,
   const C=hill(41,-45,3,7,2.4);tree(41,TNZ-46);{const x=41,z=TNZ-43;const g=new R.Group();g.position.set(x,2.4,z);scene.add(g);box(2.4,.25,.8,0xc98a4b,0,.6,0,g);box(2.4,.7,.18,0xc98a4b,0,1,-.35,g)}
   for(const [x,z,r0,r,h] of[[96,-48,2,8,2.5]])hill(x,z,r0,r,h)}
 // Orange Bank
+function bankAtm(g,x,z,ry){const a=new R.Group();a.position.set(x,0,z);a.rotation.y=ry;g.add(a);box(1.1,2,.7,0x3f9a45,0,1,0,a);box(.8,.5,.06,0x1d1d1f,0,1.45,.36,a,false);const s=mesh(new R.PlaneGeometry(.7,.4),new R.MeshBasicMaterial({color:0xffc83d}),0,1.45,.4,a,false);box(.8,.08,.3,0xb8bcc4,0,1.05,.42,a,false);box(.5,.06,.06,0x1d1d1f,0,.75,.36,a,false);orangeMesh(a,0,2.25,0);return s}
 {const b=bldg({x:64,z:TNZ-30,w:14,d:12,h:4.6,floors:3,wc:0xe8e0d0,rc:0x3f9a45,trim:0xffffff,label:'ORANGE BANK',sc:'#3f9a45',floor:flatTex('#efe6d8','#d9cdb8',4,8)});
   for(const sx of[-3,-1.4,1.4,3]){const c=cyl(.35,.4,4.4,0xffffff,sx,2.2,b.d/2+1.1,b.g);bSolid(b,sx,b.d/2+1.1,.8,.8,4.4)}box(8,.4,1.8,0xffffff,0,4.6,b.d/2+.9,b.g);
   box(8,1.2,1,0x8a5a32,0,.6,-1.4,b.g);bSolid(b,0,-1.4,8,1,1.2);for(const lx of[-2.5,0,2.5])box(.1,.9,.9,new R.MeshStandardMaterial({color:lin(0xcfefff),transparent:true,opacity:.4}),lx,1.65,-1.4,b.g,false);
   const v=cyl(1.7,1.7,.4,0xb8bcc4,0,2,-5.8,b.g,true,32);v.rotation.x=PI/2;const w=mesh(new R.TorusGeometry(.7,.12,8,20),0x7a7f88,0,2,-5.55,b.g,false);for(let i=0;i<4;i++){const s=box(1.4,.1,.1,0x7a7f88,0,2,-5.5,b.g,false);s.rotation.z=i*PI/4}
   for(let i=0;i<6;i++)orangeMesh(b.g,-4.5+(i%3)*.7,.3+Math.floor(i/3)*.55,-5.2).material=M(0xffc83d);
-  bSpot(b,0,-.2,1.5,()=>{toast(['Your golden oranges are safe with us!','The vault is full of golden oranges. No touching!','Please come again!'][Math.floor(Math.random()*3)],2000);snd(1047,.1,'triangle',.07)},'Tap Fire to talk to the banker');
-  b.npc={lx:0,lz:-2.4,ry:0,name:'Mr. Penny',fur:0x9a6a45,hat:0x1d1d1f,bow:true,lines:['Welcome to the Orange Bank!','Business is booming, so many golden oranges!','Have you visited Capy Tower next door? Great view up top.']};}
+  for(const lx of[-2.5,0,2.5])bSpot(b,lx,-.2,1.3,()=>bankOpen(),'Tap Fire to use the bank');
+  bankAtm(b.g,5.6,-3.2,-PI/2);bSolid(b,5.6,-3.2,.8,1.1,2);bSpot(b,4.6,-3.2,1.1,()=>bankOpen(),'Tap Fire to use the ATM');
+  b.npc={lx:0,lz:-2.4,ry:0,name:'Mr. Penny',fur:0x9a6a45,hat:0x1d1d1f,bow:true,lines:['Welcome to the Orange Bank! Come to the counter for free golden oranges.','Put your oranges in savings and they grow every day!','Have you visited Capy Tower next door? Great view up top.']};}
 // Capy Tower (skyscraper with an observation deck)
 {const b=bldg({x:86,z:TNZ-30,w:12,d:14,h:5,floors:9,wc:0x9fb8cc,rc:0x2b3a4a,tex:'panel',trim:0xd8dce2,label:'CAPY TOWER',sc:'#2b3a4a',floor:flatTex('#d8dce2','#c8ccd2',4,8),roofWalk:true,door:3.2});
   elevator(b,-3,'Ding! Welcome to the Capy Tower observation deck!');box(4,1.1,1.1,0x2b3a4a,2.5,.55,-1,b.g);bSolid(b,2.5,-1,4,1.1,1.1);for(const sx of[-1,1]){box(.8,.9,.8,0x8a5a32,sx*5,.45,6,b.g);sph(.6,0x3f9a45,sx*5,1.5,6,b.g);bSolid(b,sx*5,6,.8,.8,1)}
@@ -2086,7 +2088,7 @@ const dtLights=[];
   const tower=(x,z,w,d,h,face)=>{const k=Math.floor(rnd()*PAL.length),t=winT[k].clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(w/6)),Math.max(1,Math.round((h-4)/6.4)));
     const m=new R.MeshStandardMaterial({map:t,roughness:.35,metalness:.25});mesh(new R.BoxGeometry(w,h-4,d),m,x,4+(h-4)/2,z,scene,false).castShadow=true;
     mesh(new R.BoxGeometry(w+.3,4,d+.3),M(0x2f3238),x,2,z,scene,false);const fz=z+face*(d/2+.17);box(w-1,2.8,.08,glassMat,x,1.6,fz,scene,false);
-    {const aw=box(w-.6,.18,1.4,[0xd8322a,0x2b6fd1,0x3f9a45,0xffc83d,0x9a6aff][shopN%5],x,3.3,z+face*(d/2+.85),scene,false);aw.rotation.x=face*.18;signBoard(SHOPS[shopN++%SHOPS.length],Math.min(w-1,7),.8,'#2b1d12',x,3.85,z+face*(d/2+.19),face>0?0:PI,false)}
+    {const aw=box(w-.6,.18,1.4,[0xd8322a,0x2b6fd1,0x3f9a45,0xffc83d,0x9a6aff][shopN%5],x,3.3,z+face*(d/2+.85),scene,false);aw.rotation.x=face*.18;if(SHOPS[shopN%SHOPS.length]==='ORANGE BANK ATM'){const az=z+face*(d/2+.55);bankAtm(scene,x,az,face>0?0:PI);solid(x-.55,az-.4,x+.55,az+.4,2);townSpots.push({x,z:az+face*1.1,r:1.4,y:0,near:false,hint:'Tap Fire to use the ATM',fn:()=>bankOpen()})}signBoard(SHOPS[shopN++%SHOPS.length],Math.min(w-1,7),.8,'#2b1d12',x,3.85,z+face*(d/2+.19),face>0?0:PI,false)}
     box(w+.5,.6,d+.5,0xd6d1c6,x,h+.3,z,scene,false);for(let q=0;q<2;q++)box(1.6,1,1.2,0xb8c0c8,x+(rnd()-.5)*(w-3),h+.9,z+(rnd()-.5)*(d-3),scene,false);
     if(h>40){cyl(.1,.15,7,0xd0d0d0,x,h+3.5,z,scene,false,6);const r=sph(.25,0xff3030,x,h+7.1,z,scene,false);r.material=new R.MeshBasicMaterial({color:0xff3030})}
     solid(x-w/2-.15,z-d/2-.15,x+w/2+.15,z+d/2+.15,h+.6)};
@@ -3233,6 +3235,39 @@ rpp.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b||!m
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&me&&state==='lobby'&&inTown()&&!e.repeat)rpToggle()});
 function upRP(){if(cleanSave.msg&&me&&state==='lobby'){if(cleanSave.msg===1)cleanSave.msg=performance.now()+3500;else if(performance.now()>cleanSave.msg){cleanSave.msg=0;toast('🎂 Happy Birthday! Free Birthday Cake and Vanilla Cake skins on all your guns. Pick them in Shop › Skins.',4500)}}const on=!!me&&state==='lobby'&&inTown();if(rpb.dataset.on!==String(on)){rpb.dataset.on=on;rpb.style.display=on?'flex':'none';if(!on)rpp.style.display='none';rpMark()}}
 
+/* ---------- Orange Bank: a daily gift, free top-ups and savings that grow. save.bank = {b savings, t last growth, f last top-up, d last gift day, s gift streak} ---------- */
+const BK={day:864e5,topup:25,every:6e5,rate:.1,cap:5000,at:null};
+const bkp=document.createElement('div');bkp.id='bankp';bkp.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:32;display:none;width:min(340px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100vh - 24px);overflow:auto;background:rgba(255,248,236,.98);color:#2b1d12;border-radius:18px;padding:14px;font:800 13px Nunito,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);text-align:center';document.body.appendChild(bkp);
+const bkToday=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/BK.day);
+function bkAcc(){const n=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0,o=save.bank&&typeof save.bank==='object'?save.bank:{},now=Date.now();
+  const a=save.bank=Object.assign(o,{b:n(o.b),t:n(o.t)||now,f:n(o.f),d:n(o.d),s:n(o.s)});if(a.t>now)a.t=now;if(a.f>now)a.f=now;if(a.d>bkToday())a.d=bkToday();return a}
+// savings grow 10% a day (on up to 5,000 oranges); the clock only moves on by the time that was paid out, so part oranges aren't lost
+function bkGrow(){const a=bkAcc(),now=Date.now();if(!a.b){a.t=now;return 0}const perMs=Math.min(a.b,BK.cap)*BK.rate/BK.day,g=Math.floor(Math.min(now-a.t,30*BK.day)*perMs);
+  if(g>0){a.b+=g;a.t=now-a.t>30*BK.day?now:Math.min(now,a.t+Math.ceil(g/perMs));save.gold=(save.gold|0)+g;persist()}return g}
+const bkGift=()=>{const a=bkAcc(),t=bkToday(),s=a.d===t?a.s:a.d===t-1?Math.min(7,a.s+1):1;return{ready:a.d!==t,s,n:50+s*50}};
+const bkWait=()=>Math.max(0,bkAcc().f+BK.every-Date.now()),bkClock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function bkDraw(){const a=bkAcc(),g=bkGift(),w=bkWait(),c=save.coins|0,N=x=>x.toLocaleString('en-US'),pd=Math.floor(Math.min(a.b,BK.cap)*BK.rate);
+  const B=(d,t,ok,bg)=>`<button data-bk="${d}" ${ok?'':'disabled'} style="flex:1;min-height:44px;padding:8px 6px;border:0;border-radius:12px;font:900 13px Nunito,sans-serif;cursor:${ok?'pointer':'default'};background:${ok?bg:'#eadfcf'};color:#2b1d12;opacity:${ok?1:.6}">${t}</button>`;
+  const card=h=>`<div style="background:#f3e9da;border-radius:14px;padding:10px;margin-top:8px">${h}</div>`,row=h=>`<div style="display:flex;gap:6px;margin-top:6px">${h}</div>`;
+  BK.wait=w>0;
+  bkp.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;font-size:18px"><span>🏦 Orange Bank</span><button data-bk="close" aria-label="Close" style="border:0;background:#eadfcf;color:#2b1d12;border-radius:10px;width:44px;height:44px;font:900 14px Nunito,sans-serif;cursor:pointer">✖</button></div>`+
+    `<div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1;background:#ffe3a3;border-radius:14px;padding:8px">With you<div id="bkc" style="font-size:20px">🍊 ${N(c)}</div></div><div style="flex:1;background:#cfe8cf;border-radius:14px;padding:8px">In the bank<div id="bkb" style="font-size:20px">🍊 ${N(a.b)}</div></div></div>`+
+    card(`<div>🎁 Daily gift · day ${g.s} of 7</div>`+row(B('gift',g.ready?`Get ${g.n} oranges`:'Come back tomorrow for more!',g.ready,'#ffc83d')))+
+    card(`<div>🍊 Free oranges every 10 minutes</div>`+row(B('top',w?`Next in <span id="bkw">${bkClock(w)}</span>`:`Get ${BK.topup} oranges`,!w,'#ffc83d')))+
+    card(`<div>📈 Savings grow 10% a day${a.b?` · +${N(pd)} a day`:''}</div>`+row(B('in:50','Put in 50',c>=50,'#9fd69f')+B('in:500','Put in 500',c>=500,'#9fd69f')+B('in:all','Put in all',c>0,'#9fd69f'))+
+      row(B('out:50','Take 50',a.b>=50,'#ffd0a0')+B('out:500','Take 500',a.b>=500,'#ffd0a0')+B('out:all','Take all',a.b>0,'#ffd0a0')))}
+function bankOpen(){const g=bkGrow();BK.at={x:me.x,z:me.z};bkDraw();bkp.style.display='block';firing=false;if(document.pointerLockElement)document.exitPointerLock();rpToggle(false);hCard(null);
+  snd(1047,.1,'triangle',.07);if(g>0)toast(`Your savings grew by ${g.toLocaleString('en-US')} golden oranges!`,2400)}
+function bankClose(){BK.at=null;bkp.style.display='none'}
+function bankDo(k,v){const a=bkAcc();
+  if(k==='gift'){const g=bkGift();if(!g.ready)return;a.d=bkToday();a.s=g.s;earn(g.n,`Daily gift! +${g.n} golden oranges`)}
+  else if(k==='top'){if(bkWait())return;a.f=Date.now();earn(BK.topup,`+${BK.topup} golden oranges from the bank!`)}
+  else{bkGrow();const inn=k==='in',have=inn?save.coins|0:save.bank.b,n=v==='all'?have:+v;if(!(n>0)||n>have)return bkDraw();const b=save.bank;b.b+=inn?n:-n;b.t=Date.now();save.coins+=inn?-n:n;persist();snd(inn?660:880,.08,'triangle',.1);toast(inn?`${n.toLocaleString('en-US')} golden oranges are safe in the bank`:`You took out ${n.toLocaleString('en-US')} golden oranges`,1600)}
+  if(k==='gift'||k==='top')puff(me.x,me.y+2,me.z,0xff8a1a,16,.3,4,.8);updHud();bkDraw()}
+bkp.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b||!me)return;unlockAudio();const [k,v]=b.dataset.bk.split(':');if(k==='close')bankClose();else bankDo(k,v)});
+// closes when you walk off, and keeps the countdown fresh
+setInterval(()=>{if(!BK.at)return;if(!me||state!=='lobby'||!inTown()||me.drive||Math.hypot(me.x-BK.at.x,me.z-BK.at.z)>2.5)return bankClose();const w=bkWait();if(BK.wait&&!w)return bkDraw();const s=document.getElementById('bkw');if(s)s.textContent=bkClock(w)},250);
+
 /* ---------- world map, waypoints and the self-driving Tesla ---------- */
 // Roads as straight centre lines (x, z from TNZ). Cars keep 2 m to the right of them. Used to draw the map and to plan routes.
 const WROADS=[...[-130,-52,0,52,130].map(x=>[x,-49,x,297]),[-157,0,213,0],...[74,118,208,254].map(z=>[-157,z,157,z]),[-157,162,222,162],[222,137,222,162],[-52,-24.5,52,-24.5],[-52,24.5,0,24.5],[213,0,213,45]];
@@ -3849,7 +3884,7 @@ save.color=save.color??Math.floor(Math.random()*SCARVES.length);
 menuScreen();requestAnimationFrame(frame);
 initCloud();initRoom().then(()=>{updNet();if(state==='menu')$('netstat')&&($('netstat').innerHTML=netLine())});
 setInterval(()=>{if(state==='menu'&&$('netstat'))$('netstat').innerHTML=netLine()},3000);
-window.__cc={city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+window.__cc={bank:{open:bankOpen,close:bankClose,acc:bkAcc,at:()=>BK.at},townSpots,city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
