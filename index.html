@@ -2097,6 +2097,65 @@ const dtLights=[];
   for(const sx of[-1,1]){box(.8,7,.8,0x2b2b31,sx*6.4,3.5,TNZ+184,scene);solid(sx*6.4-.4,TNZ+184-.4,sx*6.4+.4,TNZ+184+.4,7)}box(13.6,1.6,.5,0x2b2b31,0,7.2,TNZ+184,scene,false);
   signBoard('DOWNTOWN CAPY CITY',12.6,1.2,'#ff7a1a',0,7.2,TNZ+183.7,PI,false);signBoard('DOWNTOWN CAPY CITY',12.6,1.2,'#ff7a1a',0,7.2,TNZ+184.3,0,false)}
 setInterval(()=>{const t=Math.floor(Date.now()/4000);for(const L of dtLights){const s=(t+Math.round(L.ph))%3;L.ls.forEach((m,k)=>m.color.setHex(k===(s===0?2:s===1?1:0)?[0xff3030,0xffc83d,0x3fdc5a][k]:0x333333))}},500);
+
+// ---- City life: street furniture, animated billboards, a food truck and hot dog cart, a subway with three stations, pigeons, a construction crane and downtown walkers
+const city={birds:[],ads:null,crane:null,adT:0};
+{const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7070),hit=(x,z,r=.8)=>boxes.some(b=>b.on&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r),RX=[-130,-52,0,52,130],RZ=[208,254],nearX=(x,z)=>RX.some(a=>RZ.some(b=>Math.abs(x-a)<9&&Math.abs(z-TNZ-b)<9));
+  // 1) street furniture along the downtown sidewalks, one instanced mesh per kind
+  const S={lamp:[],hyd:[],bench:[],bin:[],news:[],meter:[]};const add=(k,x,z,a)=>{if(k&&!hit(x,z,.6)&&!nearX(x,z))S[k].push([x,z,a])};
+  for(const lz of RZ)for(const sd of[-1,1])for(let x=-150;x<150;x+=4){const z=TNZ+lz+sd*5.25,a=sd>0?PI:0,k=Math.round((x+150)/4);if(RX.some(r=>Math.abs(x-r)<7))continue;add(k%5===0?'lamp':k%9===3?'hyd':k%7===2?'bench':k%6===4?'bin':k%11===6?'news':k%3===1?'meter':'',x,z,a)}
+  for(const x0 of RX)for(const sd of[-1,1])for(let lz=186;lz<296;lz+=4){const x=x0+sd*5.25,z=TNZ+lz,a=sd>0?-PI/2:PI/2,k=Math.round(lz/4);add(k%5===0?'lamp':k%8===3?'bench':k%6===1?'bin':k%10===7?'hyd':'',x,z,a)}
+  delete S[''];
+  const G={lamp:()=>{const g=new R.Group();cyl(.08,.1,5,0x2b2b31,0,2.5,0,g,false,8);box(.08,.08,1.2,0x2b2b31,0,4.9,.55,g,false);const l=box(.5,.18,.35,0xfff2b0,0,4.8,1.1,g,false);l.material=lampMat;return g},
+    hyd:()=>{const g=new R.Group();cyl(.17,.2,.6,0xd8322a,0,.3,0,g,false,10);sph(.18,0xd8322a,0,.62,0,g,false);for(const s2 of[-1,1]){const n=cyl(.07,.07,.18,0xd8322a,s2*.2,.42,0,g,false,8);n.rotation.z=PI/2}return g},
+    bench:()=>{const g=new R.Group();box(1.6,.08,.45,0x8a5a32,0,.48,0,g,false);box(1.6,.4,.06,0x8a5a32,0,.75,-.22,g,false);for(const s2 of[-1,1])box(.06,.48,.45,0x2b2b31,s2*.7,.24,0,g,false);return g},
+    bin:()=>{const g=new R.Group();cyl(.25,.22,.8,0x3f6b4a,0,.4,0,g,false,12);cyl(.27,.27,.06,0x2b2b31,0,.82,0,g,false,12);return g},
+    news:()=>{const g=new R.Group();box(.5,.9,.45,0x2b6fd1,0,.55,0,g,false);box(.4,.3,.02,0xfff8ec,0,.75,.23,g,false);for(const s2 of[-1,1])box(.05,.1,.4,0x2b2b31,s2*.2,.05,0,g,false);return g},
+    meter:()=>{const g=new R.Group();cyl(.04,.04,1.1,0x6b6f78,0,.55,0,g,false,6);box(.2,.3,.14,0x9aa3ad,0,1.2,0,g,false);box(.12,.08,.02,0x1d1d1f,0,1.27,.08,g,false);return g}};
+  const tmp=new R.Object3D();for(const k in S){const L=S[k];if(!L.length)continue;const proto=G[k]();proto.updateMatrixWorld(true);proto.traverse(o=>{if(!o.isMesh)return;const im=new R.InstancedMesh(o.geometry,o.material,L.length);L.forEach(([x,z,a],i)=>{tmp.position.set(x,0,z);tmp.rotation.set(0,a,0);tmp.updateMatrix();tmp.matrix.multiply(o.matrixWorld);im.setMatrixAt(i,tmp.matrix)});scene.add(im)});
+    if(k!=='meter'&&k!=='news')for(const [x,z] of L)solid(x-.25,z-.25,x+.25,z+.25,k==='lamp'?5:1)}
+  city.furn=Object.fromEntries(Object.entries(S).map(([k,v])=>[k,v.length]));
+  // 2) animated billboards on the tallest towers' roofs
+  const ac=document.createElement('canvas');ac.width=512;ac.height=256;const at=new R.CanvasTexture(ac);at.encoding=R.sRGBEncoding;city.ads={c:ac,x:ac.getContext('2d'),t:at,n:0};
+  const tall=boxes.filter(b=>b.on&&b.y1>34&&b.z0>TNZ+180&&b.x1-b.x0<22).sort((a,b)=>b.y1-a.y1).slice(0,5);
+  for(const b of tall){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,fz=Math.abs(b.z0-TNZ-208)<Math.abs(b.z1-TNZ-208)||Math.abs(b.z0-TNZ-254)<Math.abs(b.z1-TNZ-254)?-1:1,w=Math.min(9,b.x1-b.x0-1),z=fz<0?b.z0+1:b.z1-1;
+    for(const s2 of[-1,1])box(.2,4.4,.2,0x2b2b31,cx+s2*(w/2-.4),b.y1+2.2,z,scene,false);box(w+.4,w/2+.4,.25,0x1d1d1f,cx,b.y1+2.6,z,scene,false);const sc=new R.Mesh(new R.PlaneGeometry(w,w/2),new R.MeshBasicMaterial({map:at}));sc.position.set(cx,b.y1+2.6,z+fz*.14);sc.rotation.y=fz<0?PI:0;scene.add(sc)}
+  // 3) food truck and hot dog cart
+  const FOOD=[['🌭 Hot dog cart',-12,TNZ+214,['You got a hot dog with ketchup!','Hot dog with extra mustard. Yum!','The vendor gave you a free pretzel!']],['🚚 Taco truck',36,TNZ+260,['Crunchy taco! Delicious.','You ordered a mandarin burrito!','Nachos with cheese. So good!']]];
+  {const [n,x,z]=FOOD[0];box(1.8,.9,1,0xfff8ec,x,.75,z,scene);box(1.9,.08,1.1,0x9aa3ad,x,1.22,z,scene,false);for(const s2 of[-1,1]){const w=cyl(.25,.25,.1,0x2b2b31,x+s2*.7,.25,z+.5,scene,false,12);w.rotation.x=PI/2}cyl(.04,.04,1.6,0x9aa3ad,x,2,z,scene,false,6);const u=mesh(new R.ConeGeometry(1.3,.6,10),0xd8322a,x,2.9,z,scene,false);solid(x-1,z-.6,x+1,z+.6,1.3)}
+  {const [n,x,z]=FOOD[1];box(5,2.4,2.4,0xffc83d,x,1.6,z,scene);box(1.6,1.8,2.3,0xff7a1a,x+3.2,1.3,z,scene);box(3,1.1,.1,0x2b2b31,x-.4,2,z-1.22,scene,false);box(3.2,.12,.5,0xd9d4c8,x-.4,1.4,z-1.4,scene,false);for(const s2 of[-1,1])for(const q of[-1.6,3.2]){const w=cyl(.45,.45,.3,0x1d1d1f,x+q,.45,z+s2*1.1,scene,false,14);w.rotation.x=PI/2}signBoard('TACOS',2.6,.7,'#d95e00',x-.4,3.15,z-1.25,PI,false);solid(x-2.6,z-1.3,x+4.1,z+1.3,2.8)}
+  for(const [n,x,z,msg] of FOOD)townSpots.push({x,z:z-1.8,r:1.6,y:0,near:false,hint:'Tap Fire to buy food at the '+n.slice(3).toLowerCase(),fn:()=>{toast(msg[Math.floor(Math.random()*msg.length)],2000);snd(660,.08,'triangle',.07);setTimeout(()=>snd(880,.1,'triangle',.07),90)}});
+  // 4) subway: three stations, tap the entrance to ride to the next one
+  const ST=[['Town Center',9,22],['Maple Lane',9,96],['Downtown',9,232]].map(([n,x,lz])=>{let z=TNZ+lz;for(let k=0;k<12&&hit(x,z,2.2);k++)z+=3;return{n,x,z}});
+  for(const st of ST){const {x,z}=st;box(2.6,.15,4,0x6b6f78,x+.2,1.3,z,scene,false);for(const s2 of[-1,1])box(.12,1.2,4,0x2b6fd1,x+.2+s2*1.3,.6,z,scene,false);box(2.4,.05,3.6,0x1d1d1f,x+.2,.06,z,scene,false);
+    for(let k=0;k<6;k++)box(2.2,.08,.35,0x9aa3ad,x+.2,.09,z-1.5+k*.6,scene,false);cyl(.08,.08,3.2,0x2b2b31,x+1.8,1.6,z-2.2,scene,false,8);const sg=sph(.45,0x2b6fd1,x+1.8,3.4,z-2.2,scene,false);sg.scale.z=.3;
+    for(const [rz,ry] of[[-2.05,0],[-2.13,PI]]){const sb=signBoard('SUBWAY · '+st.n.toUpperCase(),3.4,.6,'#2b6fd1',x+.2,1.75,z+rz,ry,false);if(sb&&sb.material)sb.material.side=R.FrontSide}solid(x-1.2,z-2,x+1.6,z+2,1.2);
+    townSpots.push({x:x+.2,z:z-2.9,r:1.4,y:0,near:false,hint:'Tap Fire to ride the subway',fn:()=>{const i=ST.indexOf(st),nx=ST[(i+1)%ST.length];snd(220,.3,'sawtooth',.04);setTimeout(()=>snd(330,.3,'sawtooth',.04),250);puff(me.x,1,me.z,0x2b6fd1,12,.3,3,.6);me.x=nx.x+.2;me.z=nx.z-3.4;me.y=groundH(me.x,me.z);me.vy=0;me.a=yaw=PI;toast(`🚇 Whoosh! You rode the subway to ${nx.n} Station.`,2200)}})}
+  city.subway=ST;
+  // 5) pigeons on the plazas: they peck about and fly off when you come close
+  const bm=new R.MeshStandardMaterial({color:lin(0x8a8f99),roughness:.9}),bw=new R.MeshStandardMaterial({color:lin(0x5d636e),roughness:.9});
+  for(const [lx,lz] of[[-20,214],[30,214],[-80,260],[80,260],[-26,200],[110,214]])for(let k=0;k<6;k++){const x=lx+(rnd()-.5)*5,z=TNZ+lz+(rnd()-.5)*3;if(hit(x,z,.3))continue;const g=new R.Group();g.position.set(x,0,z);scene.add(g);
+    const b=mesh(new R.SphereGeometry(.16,8,6),bm,0,.2,0,g,false);b.scale.set(.8,.8,1.3);sph(.09,0x5d636e,0,.32,.16,g,false);mesh(new R.ConeGeometry(.03,.08,4),0xffc83d,0,.31,.27,g,false).rotation.x=PI/2;
+    const wings=[-1,1].map(s2=>{const w=mesh(new R.BoxGeometry(.25,.02,.18),bw,s2*.15,.24,0,g,false);return w});city.birds.push({g,x,z,hx:x,hz:z,y:0,vy:0,st:0,t:rnd()*3,wings})}
+  // 6) a construction site with a turning tower crane on the last open lot
+  {let spot=null;for(let lz=292;lz>186&&!spot;lz-=6)for(let x=-150;x<150;x+=6){const z=TNZ+lz;if(!hit(x,z,6)&&!RX.some(r=>Math.abs(x-r)<12)){spot=[x,z];break}}
+    if(spot){const [x,z]=spot;for(let k=0;k<4;k++)for(const s2 of[-1,1])box(k%2?.1:5,1.6,k%2?5:.1,0xff7a1a,x+(k%2?s2*2.5:0),.8,z+(k%2?0:s2*2.5),scene,false);mesh(new R.BoxGeometry(4,3,4),M(0x9aa3ad),x,1.5,z,scene,false);solid(x-2.6,z-2.6,x+2.6,z+2.6,3);
+      for(let k=0;k<12;k++)mesh(new R.BoxGeometry(1.1,2.4,1.1),new R.MeshStandardMaterial({color:lin(0xffc83d),wireframe:true}),x,3+k*2.4+1.2,z,scene,false);
+      const jib=new R.Group();jib.position.set(x,32,z);scene.add(jib);box(20,.8,.8,0xffc83d,4,0,0,jib,false);box(4,2,1.6,0x9aa3ad,-7,0,0,jib,false);box(1.6,1.6,1.6,0x2b2b31,0,1.2,0,jib,false);cyl(.03,.03,14,0x2b2b31,11,-7,0,jib,false,4);box(1.4,.8,1.4,0x7a5434,11,-14.2,0,jib,false);city.crane=jib;
+      signBoard('COMING SOON: CAPY SKY TOWER',6,.9,'#ff7a1a',x,1.9,z-2.62,PI,false)}}
+  // 7) downtown walkers
+  [['Bianca',[[-46,213.2],[-8,213.2]]],['Otis',[[8,202.8],[46,202.8]]],['Ruby',[[57.2,186],[57.2,248]]],['Felix',[[-57.2,250],[-57.2,190]]],['Lemon',[[-4.8,186],[-4.8,296]]],['Mango Jr',[[60,258.8],[124,258.8]]],['Pip',[[-124,249.2],[-60,249.2]]],['Sprout',[[4.8,296],[4.8,186]]]].forEach(([name,pts],i)=>{
+    const r=pts.map(([x,z])=>[x,TNZ+z]);spawnNpc({name,route:r,x:r[0][0],z:r[0][1],fur:NPCFUR[(i+2)%NPCFUR.length][0],job:i===2?'doctor':'',hat:i%3===0?0x2b2b31:0,lines:['Downtown is so busy today!','Have you ridden the subway? It is super fast.','The taco truck is the best!','I work on the 40th floor. Great view!','Watch out for the pigeons, they are cheeky.','They are building a new tower down the street.']})})}
+const ADS=[['CAPY COLA','#d8322a','#fff8ec','Refreshingly bubbly!'],['ORANGE PHONE 9','#1d1d1f','#ffc83d','Now with 12 cameras'],['MANDARIN AIR','#2b6fd1','#ffffff','Fly to Capy Island!'],['CAPY CINEMA','#9a6aff','#ffe066','Now showing: Capy Galaxy'],['FRESH MART','#3f9a45','#ffffff','Carrots 2 for 1!']];
+function upCity(dt){if(!inTown())return;city.adT+=dt;
+  if(city.ads&&(city.adT>.12)){city.adT=0;const A=city.ads,g=A.x,k=Math.floor(clock/5)%ADS.length,[t1,bg,fg,t2]=ADS[k],f=(clock%5)/5;g.fillStyle=bg;g.fillRect(0,0,512,256);g.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<8;i++){g.beginPath();g.arc((i*90+clock*60)%600-40,200-i*20,40+i*6,0,7);g.fill()}
+    g.fillStyle=fg;g.font='900 64px Nunito,sans-serif';g.textAlign='center';g.fillText(t1,256-Math.max(0,.15-f)*1600,110);g.font='800 30px Nunito,sans-serif';g.fillText(t2,256,170);tvCapy(430,215,1.2,Math.sin(clock*4)*.15,'#c4743f',g);A.t.needsUpdate=true}
+  if(city.crane)city.crane.rotation.y+=dt*.12;
+  for(const b of city.birds){const d=Math.hypot(me.x-b.x,me.z-b.z);if(b.st===0&&d<3.2){b.st=1;b.vy=6;b.dx=(b.x-me.x)/(d||1);b.dz=(b.z-me.z)/(d||1);if(d<2)snd(1200,.05,'triangle',.03)}
+    if(b.st===1){b.y+=b.vy*dt;b.vy=Math.max(1.5,b.vy-dt*4);b.x+=b.dx*5*dt;b.z+=b.dz*5*dt;b.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*Math.sin(clock*30)*.8);if(b.y>14){b.st=2;b.t=6+Math.random()*6}}
+    else if(b.st===2){b.t-=dt;if(b.t<=0&&Math.hypot(me.x-b.hx,me.z-b.hz)>8){b.st=0;b.x=b.hx;b.z=b.hz;b.y=0}}
+    else{b.t-=dt;if(b.t<0){b.t=.6+Math.random()*2;b.g.rotation.y=Math.random()*6.3}b.g.children[0].rotation.x=Math.max(0,Math.sin(clock*5+b.hx))*.5;b.wings.forEach(w=>w.rotation.z=0)}
+    b.g.visible=b.st!==2;b.g.position.set(b.x,b.y,b.z);if(b.st===1)b.g.rotation.y=Math.atan2(b.dx,b.dz)}}
 // NPC drivers: capybaras driving cars around the road loops, stopping for you
 const npcCars=[];
 function carLoop(pts,col,fi,name,start){const g=new R.Group();scene.add(g);g.add(carMesh(col));const f=NPCFUR[fi%NPCFUR.length];const cp=makeCapy({fur:f[0],dk:f[1],snt:f[2],mandarin:fi%2===0});cp.gun.visible=false;scene.remove(cp.g);cp.g.position.set(0,.35,-.3);cp.g.scale.setScalar(.72);g.add(cp.g);
@@ -2214,7 +2273,7 @@ function upNpcs(dt){greetCD=Math.max(0,greetCD-dt);ragSay-=dt;let cvx=me.drive?(
     if(d<2.8&&!me.drive&&Math.abs(me.y)<2&&n.gc<=0&&greetCD<=0){toast(`${n.name}: ${n.lines[Math.floor(Math.random()*n.lines.length)]}`,2600);n.gc=14;greetCD=3.5;snd(780+Math.random()*200,.07,'triangle',.05)}
     m.g.position.set(n.x,groundH(n.x,n.z),n.z);m.g.rotation.y=n.a||0;n.ph+=dt*n.mv*1.6;const k=Math.min(1,n.mv/3),sw=Math.sin(n.ph)*.6*k;m.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?sw:-sw);m.b.position.y=Math.abs(Math.sin(n.ph))*.07*k;
     for(const e of m.eyes)e.scale.y=((clock+n.blink)%3.4)<.12?.15:1;n.tag.visible=d<(n.route?14:6)}}
-function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);upBuses(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);upGrass(dt);
+function upTown2(dt){arcCD=Math.max(0,arcCD-dt);if(townStar)townStar.rotation.y+=dt*.8;upNpcCars(dt);upBuses(dt);upCity(dt);cullT-=dt;if(cullT<=0){cullT=.4;cullTown()}arcScreens.forEach((s,i)=>s.material.color.setHSL((clock*.25+i*.13)%1,.8,.55));upTV(dt);upMovie(dt);upGrass(dt);
   sirenT=Math.max(0,sirenT-dt);truckLights.forEach((l,i)=>l.visible=sirenT<=0||((clock*6+i)%2)<1);
   for(const b of bldgs){const inside=Math.abs(me.x-b.x)<b.w/2&&Math.abs(me.z-b.z)<b.d/2&&me.y<b.y+b.h&&me.y>b.y-1;if(!b.condo)b.roof.visible=!inside;if(b.fire)b.fire.scale.setScalar(1+Math.sin(clock*9)*.15);
     if(b.pool&&Math.abs(me.x-b.pool.x)<b.pool.hw&&Math.abs(me.z-b.pool.z)<b.pool.hd&&me.y>b.top){poolT-=dt;if(poolT<=0){poolT=.5;puff(me.x,me.y+.6,me.z,0x9fe8ff,5,.15,2,.4);if(!b.swam){b.swam=1;toast('Splash! The water is lovely.',1400)}}}}
@@ -3732,7 +3791,7 @@ save.color=save.color??Math.floor(Math.random()*SCARVES.length);
 menuScreen();requestAnimationFrame(frame);
 initCloud();initRoom().then(()=>{updNet();if(state==='menu')$('netstat')&&($('netstat').innerHTML=netLine())});
 setInterval(()=>{if(state==='menu'&&$('netstat'))$('netstat').innerHTML=netLine()},3000);
-window.__cc={planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+window.__cc={city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
