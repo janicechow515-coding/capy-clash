@@ -2566,8 +2566,8 @@ const spb=document.createElement('div');spb.id='spb';spb.innerHTML='<div class="
 {const st=document.createElement('style');st.textContent=`#spb{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:21;display:none;gap:12px;align-items:center;background:rgba(43,29,18,.88);color:#fff8ec;border-radius:16px;padding:9px 10px 9px 16px;font:900 16px/1.2 Nunito,sans-serif;max-width:94vw;box-sizing:border-box;pointer-events:none}#spb.on{display:flex}#spb .st{flex:1 1 auto;min-width:0}#spb.mt{width:min(370px,94vw)}#spb b{display:block;font-variant-numeric:tabular-nums}#spb small{display:block;font-size:12.5px;font-weight:800;opacity:.88}#spb button{pointer-events:auto;border:0;border-radius:11px;background:#ffc83d;color:#2b1d12;font:900 14px Nunito,sans-serif;min-height:42px;padding:0 14px;cursor:pointer;flex:none}
 #spb .sm{display:none;position:relative;width:min(260px,100%);min-width:130px;height:18px;margin-top:7px;border-radius:9px;background:linear-gradient(90deg,#d8322a,#ffb627 50%,#d8322a);overflow:hidden}#spb.mt .sm{display:block}#spb .sm i{position:absolute;top:0;bottom:0;background:#4fd06a}#spb .sm u{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #2b1d12}body.sport #bars,body.sport #keyshelp{display:none!important}
 @media (min-height:521px){body.touch #spb{bottom:auto;top:calc(env(safe-area-inset-top) + 116px);left:auto;right:10px;transform:none;max-width:calc(100vw - 134px)}body.touch.sport #toast{top:calc(env(safe-area-inset-top) + 218px);max-width:calc(100vw - 150px);left:auto;right:10px;transform:none}}`;document.head.appendChild(st)}
-spb.lastChild.addEventListener('click',()=>{spEnd();spb.lastChild.blur()});
-function spHud(a,b,z,p){const on=a!=null;spb.classList.toggle('on',on);document.body.classList.toggle('sport',on);if(!on)return;const t=spb.querySelector('b'),s=spb.querySelector('small');if(t.textContent!==a)t.textContent=a;if(s.textContent!==b)s.textContent=b;spb.classList.toggle('mt',!!z);if(z){const i=spb.querySelector('i'),u=spb.querySelector('u');i.style.left=z[0]*100+'%';i.style.width=(z[1]-z[0])*100+'%';u.style.left=p*100+'%'}spb.lastChild.style.display=spg.on?'':'none'}
+spb.lastChild.addEventListener('click',()=>{if(spg.on)spEnd();else spQuit();spb.lastChild.blur()});
+function spHud(a,b,z,p){const on=a!=null;spb.classList.toggle('on',on);document.body.classList.toggle('sport',on);if(!on)return;const t=spb.querySelector('b'),s=spb.querySelector('small');if(t.textContent!==a)t.textContent=a;if(s.textContent!==b)s.textContent=b;spb.classList.toggle('mt',!!z);if(z){const i=spb.querySelector('i'),u=spb.querySelector('u');i.style.left=z[0]*100+'%';i.style.width=(z[1]-z[0])*100+'%';u.style.left=p*100+'%'}spb.lastChild.style.display=spg.on||spMatchOn(spg.free)?'':'none'}
 const spTapWord=()=>touchMode?'Tap Fire':'Click or press Space';
 function spCheer(v,s=3){v.cheer=Math.max(v.cheer,s);boom(.07,.5);for(let i=0;i<5;i++)setTimeout(()=>snd(420+Math.random()*420,.25,'triangle',.035,700+Math.random()*500),i*70)}
 const spConf=(v,x,y,z)=>{[0xffc83d,0xff6a3d,0x4fd06a,0x3fb0ff,0xff8fc4].forEach(c=>puff(v.x+x,y,v.cz+z,c,5,.2,6,1.2))};
@@ -2632,34 +2632,107 @@ for(const k of['track','swim'])spLine(SPK[k]);
 function spMe(dt){const g=spg;if(me.drive||me.bus||sd.on||!inTown()||me.z<TNZ-TND){spEnd();return}g.t+=dt;const dn=firing||!!kb.Enter;g.tap=(dn&&!townLatch)||wantJump;if(dn)townLatch=true;wantJump=false;if(wantSlide){wantSlide=false;if(!touchMode){spEnd();return}}me.crouch=false;me.emoteT=0;me.vy=0;me.grounded=true;me.pitch=0;ads=scoped=false;if(g.k!=='race')me.mv=0;SPGAME[g.k].up(g,g.v,dt)}
 // ---- soccer and hockey: a ball (or puck) you push by running into it and shoot with Fire ----
 function spBallReset(v){v.bl={x:0,y:v.P.r,z:0,vx:0,vy:0,vz:0,wait:0}}for(const k of['soccer','hockey'])spBallReset(SPK[k]);
-function spFree(v,dt){const P=v.P,b=v.bl,gz=P.gz||P.hz,lx=me.x-v.x,lz=me.z-v.cz,r=P.r+(me.drive?1.7:.75);if(b.wait>0){b.wait-=dt;if(b.wait<=0)spBallReset(v)}
+// ---- friend matches (soccer and hockey): when two or more real players stand on the same pitch they share one ball, two teams and a score.
+// Every player's live presence carries sp = {k: stadium, t: team 0/1, b: beat, st: match state or null}. Whoever touched the ball last owns the match
+// (moves the ball, runs the clock, counts goals) and is the only one who sends st. v.fm.s is this screen's copy.
+// Between two copies the later match wins, then a finished one, then more goals, then the later touch (spNewer).
+// ph: 0 practice, 1 kick-off countdown, 2 play, 3 goal, 4 full time. Orange (0) shoots at the +z goal, blue (1) at the -z goal.
+const SPTM=[{n:'Orange',e:'🟠',c:0xff8a1f,h:'#ff8a1f'},{n:'Blue',e:'🔵',c:0x2b6fd1,h:'#2b6fd1'}],SPFM=[SPK.soccer,SPK.hockey],SPLEN=180,SPWIN=5;
+for(const v of SPFM)v.fm={s:null,on:false,t:0,L:[],ex:0,ey:0,ez:0,got:0,orph:0,few:0,bal:0,gr:0,tick:-9,seen:null,rings:[],mine:0};
+const spNow=()=>performance.now()/1000,spMe_=()=>net.myPeer||'me',spDir=t=>t?-1:1,spMatchOn=v=>!!(v&&v.fm.on&&v.fm.s&&v.fm.s.ph>0);
+const spMates=v=>Object.values(net.remotes).filter(r=>r.area==='lobby'&&r.sp&&r.sp.k===v.k&&spNow()-r.spAt<3.5);
+function spNewer(a,ao,b,bo){const A=[a.m,a.ph===4?1:0,a.sc[0]+a.sc[1],a.n],B=[b.m,b.ph===4?1:0,b.sc[0]+b.sc[1],b.n];for(let i=0;i<4;i++)if(A[i]!==B[i])return A[i]>B[i];return ao<bo}
+function spClaim(v){const S=v.fm.s;S.n++;S.o=S.lt=spMe_();net.sendT=0}
+// what goes into my presence
+function spPres(){const v=SPFM.find(v=>v.fm.on&&spNow()-v.fm.tick<1);if(!v)return null;const F=v.fm,S=F.s,b=v.bl,r=x=>Math.round(x*100)/100;
+  return{k:v.k,t:F.t,b:Math.floor(spNow()*2)%1000,st:S&&S.o===spMe_()?[S.m,S.ph,r(S.t),Math.ceil(S.c),S.sc[0],S.sc[1],S.n,S.lt,r(b.x),r(b.y),r(b.z),r(b.vx),r(b.vy),r(b.vz)]:null}}
+// a friend's presence came in
+function spHear(r,q){const v=q&&typeof q==='object'?SPFM.find(v=>v.k===q.k):null;if(!v){r.sp=null;return}r.sp={k:v.k,t:q.t===1?1:0};r.spAt=spNow();const a=q.st;if(!Array.isArray(a)||a.length!==14)return;
+  const P=v.P,F=v.fm,N={m:clamp(num(a[0])|0,0,1e6),ph:clamp(num(a[1])|0,0,4),t:clamp(num(a[2]),0,12),c:clamp(num(a[3]),0,SPLEN),sc:[clamp(num(a[4])|0,0,99),clamp(num(a[5])|0,0,99)],n:clamp(num(a[6])|0,0,1e9),lt:String(a[7]).slice(0,60),o:r.peer},S=F.s;
+  if(S&&S.o!==r.peer&&!spNewer(N,r.peer,S,S.o)||S&&S.o===r.peer&&spNewer(S,'',N,''))return;
+  if(S&&S.o===r.peer&&S.ph===N.ph&&Math.abs(S.c-N.c)<1.5)N.c=S.c;// keep the clock on screen smooth
+  F.s=N;F.got=spNow();const b=v.bl,o=[b.x+F.ex,b.y+F.ey,b.z+F.ez],lim=q=>clamp(q,-60,60);b.x=clamp(num(a[8]),-P.hx-1,P.hx+1);b.y=clamp(num(a[9]),0,30);b.z=clamp(num(a[10]),-P.hz-2,P.hz+2);b.vx=lim(num(a[11]));b.vy=lim(num(a[12]));b.vz=lim(num(a[13]));b.wait=0;
+  F.ex=o[0]-b.x;F.ey=o[1]-b.y;F.ez=o[2]-b.z;if(!S||Math.hypot(F.ex,F.ey,F.ez)>7)F.ex=F.ey=F.ez=0}
+const spWho=id=>id===spMe_()?save.nick||'You':net.remotes[id]?net.remotes[id].name:'Someone';
+function spNewMatch(v,ph){const S=v.fm.s;S.m++;S.ph=ph;S.t=ph?3.5:0;S.c=SPLEN;S.sc=[0,0];S.n++;S.o=spMe_();S.lt='';spBallReset(v);v.score=0;net.sendT=0}
+// stand in your own half, facing the other goal
+function spKickSpot(v){const F=v.fm,d=spDir(F.t),ids=[spMe_(),...F.L.filter(r=>r.sp.t===F.t).map(r=>r.peer)].sort(),i=ids.indexOf(spMe_());me.x=v.x+(i%2?-1:1)*((v.P.puck?2.9:4.2)+(i>>1)%3*2.4);me.z=v.cz-d*(v.P.puck?6:10);me.y=.05;me.vy=0;me.slide=0;me.emoteT=0;v.px=v.pz=undefined;yaw=me.a=d>0?0:PI;pitch=-.05}
+function spTeamToast(v){const T=SPTM[v.fm.t];toast(`${T.e} You are on team ${T.n}! Shoot at the goal under the arrow.`,3200)}
+// runs every frame in town for both pitches. on = I am on this pitch
+function spSync(v,dt,on){const F=v.fm,L=F.L=spMates(v),id=spMe_();if(on&&(me.drive||me.bus)&&L.length)on=false;
+  if(on&&!F.on){F.t=L.filter(r=>r.sp.t===0).length>L.filter(r=>r.sp.t===1).length?1:0;F.bal=0;F.mine=0;F.orph=0;if(F.s&&F.s.ph>0)spTeamToast(v);net.sendT=0}
+  F.on=on;F.tick=spNow();
+  if(!on&&!L.length){if(F.s){F.s=null;F.seen=null;F.ex=F.ey=F.ez=0;v.score=0;v.b1=v.b2='';spBallReset(v);spBoard(v)}return}
+  if(on&&!F.s){F.s={m:0,ph:0,t:0,c:SPLEN,sc:[0,0],n:0,o:id,lt:''};F.got=spNow()}
+  const S=F.s;if(!S)return;const ids=[...(on?[id]:[]),...L.map(r=>r.peer)].sort(),first=on&&ids[0]===id;
+  // the owner left or froze: the first player on the list takes over
+  if(S.o!==id){F.orph=ids.includes(S.o)?0:F.orph+dt;if(first&&(F.orph>.4||spNow()-F.got>3.5)){S.n++;S.o=id;F.got=spNow();net.sendT=0}}
+  if(on){
+    // fair teams: the newest player of a team that is two bigger moves over
+    const n=[0,1].map(t=>L.filter(r=>r.sp.t===t).length+(F.t===t?1:0)),big=n[F.t]-n[1-F.t]>=2&&L.every(r=>r.sp.t!==F.t||r.peer<id);F.bal=big?F.bal+dt:0;if(F.bal>.7){F.bal=0;F.t=1-F.t;net.sendT=0;if(S.ph>0){spTeamToast(v);if(S.ph===1)spKickSpot(v)}}
+    if(first&&S.ph===0&&ids.length>1)spNewMatch(v,1);
+    F.few=S.ph>0&&ids.length<2?F.few+dt:0;if(F.few>1.5){F.few=0;spNewMatch(v,0)}}
+  S.t=Math.max(0,S.t-dt);if(S.ph===2)S.c=Math.max(0,S.c-dt);
+  if(S.o===id&&on){const go=(ph,t)=>{S.ph=ph;S.t=t;net.sendT=0};
+    if(S.ph===1&&S.t<=0)go(2,0);
+    else if(S.ph===2&&S.c<=0&&S.sc[0]!==S.sc[1])go(4,9);
+    else if(S.ph===3&&S.t<=0){if(Math.max(...S.sc)>=SPWIN||S.c<=0)go(4,9);else{spBallReset(v);go(1,3)}}
+    else if(S.ph===4&&S.t<=0)spNewMatch(v,1)}
+  spShow(v)}
+// sounds, banners, pay and moving to your half: whenever this screen's copy of the match changes
+function spShow(v){const F=v.fm,S=F.s,id=spMe_(),o=F.seen,g=S.sc[0]+S.sc[1],near=F.on||v.g.visible&&Math.hypot(me.x-v.x,me.z-v.cz)<60;F.seen={m:S.m,ph:S.ph,g,sc:[...S.sc]};
+  const b1=S.ph?`${S.sc[0]} : ${S.sc[1]}`:v.b1,b2=S.ph===4?'Full time':S.ph?'Orange : Blue':'';if(S.ph&&(v.b1!==b1||v.b2!==b2)||!S.ph&&o&&o.ph){v.b1=S.ph?b1:'';v.b2=b2;spBoard(v)}
+  if(!o)return;const nm=o.m!==S.m;
+  if(!nm&&g>o.g){const t=S.sc[0]>o.sc[0]?0:1,mine=F.on&&S.lt===id,ok=mine&&F.t===t;if(ok){F.mine++;spPay(1);spBest(v,F.mine)}
+    if(near){const own=S.lt===id?F.t!==t:net.remotes[S.lt]&&net.remotes[S.lt].sp?net.remotes[S.lt].sp.t!==t:false;banner(`${SPTM[t].e} GOAL!<small>${own?'Oops, own goal by '+esc(spWho(S.lt)):mine?'You scored! +1 golden orange':esc(spWho(S.lt))+' scored for '+SPTM[t].n} · ${S.sc[0]} : ${S.sc[1]}</small>`,2000);spCheer(v,3.5);spConf(v,0,3,spDir(t)*(v.P.gz||v.P.hz));snd(330,.5,'sawtooth',.05,340)}}
+  if(S.ph===o.ph&&!nm)return;
+  if(S.ph===1&&F.on){F.mine=nm?0:F.mine;if(!me.drive&&!me.bus)spKickSpot(v);if(nm)banner(`Friend match!<small>You are ${SPTM[F.t].e} ${SPTM[F.t].n}. First to ${SPWIN} wins!</small>`,3000);snd(660,.12,'square',.05)}
+  else if(S.ph===2&&o.ph===1&&near){snd(1500,.45,'square',.05,1450);if(F.on)toast('Go!',700)}
+  else if(S.ph===4&&near){const w=S.sc[0]>S.sc[1]?0:1,won=F.on&&F.t===w;let l=`${SPTM[w].n} wins ${S.sc[w]} : ${S.sc[1-w]}`;if(F.on&&F.paid!==S.m){F.paid=S.m;const p=won?5:2;spPay(p);l+=` · +${p} golden oranges`}banner(`${F.on?won?'🏆 You win!':'Good game!':SPTM[w].e+' Full time!'}<small>${l}</small>`,4500);spCheer(v,5);snd(1500,.8,'square',.05,1400)}
+  else if(S.ph===0&&F.on){F.paid=0;toast('Your friends left the pitch. Back to practice!',2200)}}
+// coloured rings under the players and keepers, and an arrow over the goal you shoot at
+function spMarks(v){const F=v.fm,S=F.s,on=!!(S&&S.ph);let i=0;const ring=(t,x,z,r)=>{let m=F.rings[i];if(!m){m=new R.Mesh(spMarks.g||(spMarks.g=new R.RingGeometry(.78,1,28)),new R.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));m.rotation.x=-PI/2;v.g.add(m);F.rings.push(m)}i++;m.visible=true;m.material.color.set(SPTM[t].c).convertSRGBToLinear();m.scale.setScalar(r);m.position.set(x,.12,z)};
+  if(on){if(F.on)ring(F.t,me.x-v.x,me.z-v.cz,1.15);for(const r of F.L)ring(r.sp.t,r.x-v.x,r.z-v.cz,1.15);for(const m of v.gk)ring(m.s<0?0:1,m.x,m.g.position.z,1.3)}
+  for(;i<F.rings.length;i++)F.rings[i].visible=false;
+  if(on&&F.on){if(!F.arr){F.arr=new R.Mesh(new R.ConeGeometry(.65,1.3,4),new R.MeshBasicMaterial({toneMapped:false,fog:false}));F.arr.rotation.x=PI;v.g.add(F.arr)}const s=spDir(F.t);F.arr.material.color.set(SPTM[F.t].c).convertSRGBToLinear();F.arr.position.set(0,v.P.gh+1.6+Math.sin(clock*4)*.25,s*(v.P.gz||v.P.hz));F.arr.rotation.y=clock*2;F.arr.visible=true}else if(F.arr)F.arr.visible=false}
+const spClock=c=>c<=0?'Next goal wins':Math.floor(Math.ceil(c)/60)+':'+String(Math.ceil(c)%60).padStart(2,'0');
+function spMatchHud(v){const F=v.fm,S=F.s,T=SPTM[F.t],k=touchMode?'tap Fire':'click';spHud(`🟠 ${S.sc[0]} : ${S.sc[1]} 🔵 · ${S.ph===4?"Full time":spClock(S.c)}`,S.ph===1?`Kick-off in ${Math.max(1,Math.ceil(S.t))}`:S.ph===3?'Goal!':S.ph===4?`Next match in ${Math.ceil(S.t)}`:`You are ${T.e} ${T.n}. Run into the ${v.P.puck?'puck':'ball'}, ${k} to shoot`)}
+// Leave button in a friend match: out through the gate
+function spQuit(){const v=spg.free;if(!spMatchOn(v))return;v.fm.gr=0;const s=v.gs;me.x=v.x+s*(v.wx+4.5);me.z=v.cz;me.y=0;me.vy=0;yaw=me.a=s*PI/2}
+function spFree(v,dt,on){const P=v.P,b=v.bl,F=v.fm,S=F.s,own=S.o===spMe_(),live_=S.ph===0||S.ph===2,gz=P.gz||P.hz,lx=me.x-v.x,lz=me.z-v.cz,r=P.r+(me.drive?1.7:.75);if(b.wait>0){b.wait-=dt;if(b.wait<=0)spBallReset(v)}
   const pvx=(lx-(v.px??lx))/Math.max(dt,.001),pvz=(lz-(v.pz??lz))/Math.max(dt,.001);v.px=lx;v.pz=lz;const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz)*dt/.3)),h=dt/n;
-  for(let q=0;q<n&&!(b.wait>0);q++){b.x+=b.vx*h;b.z+=b.vz*h;if(P.puck)b.y=.16;else{b.vy-=P.grav*h;b.y+=b.vy*h;if(b.y<P.r+.06){b.y=P.r+.06;b.vy=b.vy<-1.6?-b.vy*.5:0}}
+  if(on&&S.ph===1&&!me.drive){const d=spDir(F.t);if((me.z-v.cz)*d>-2.2)me.z=v.cz-d*2.2}
+  for(let q=0;q<n&&live_&&!(b.wait>0);q++){b.x+=b.vx*h;b.z+=b.vz*h;if(P.puck)b.y=.16;else{b.vy-=P.grav*h;b.y+=b.vy*h;if(b.y<P.r+.06){b.y=P.r+.06;b.vy=b.vy<-1.6?-b.vy*.5:0}}
     const f=Math.exp(-(b.y<P.r+.1||P.puck?P.fr:.1)*h);b.vx*=f;b.vz*=f;
     // you
-    const dx=b.x-lx,dz=b.z-lz,d=Math.hypot(dx,dz);if(d<r&&b.y<me.y+2&&Math.hypot(pvx,pvz)<40){const ux=d>.01?dx/d:0,uz=d>.01?dz/d:1;b.x=lx+ux*r;b.z=lz+uz*r;const to=pvx*ux+pvz*uz,rel=to-(b.vx*ux+b.vz*uz);if(rel>0){b.vx+=ux*rel*1.15+pvx*.12;b.vz+=uz*rel*1.15+pvz*.12}}
+    const dx=b.x-lx,dz=b.z-lz,d=Math.hypot(dx,dz);if(on&&d<r&&b.y<me.y+2&&Math.hypot(pvx,pvz)<40){const ux=d>.01?dx/d:0,uz=d>.01?dz/d:1;b.x=lx+ux*r;b.z=lz+uz*r;const to=pvx*ux+pvz*uz,rel=to-(b.vx*ux+b.vz*uz);if(rel>0){if(S.o!==spMe_())spClaim(v);S.lt=spMe_();b.vx+=ux*rel*1.15+pvx*.12;b.vz+=uz*rel*1.15+pvz*.12}}
     // keepers
-    for(const m of v.gk){const kz=m.s*(gz-.9),ex=b.x-m.x,ez=b.z-kz,e=Math.hypot(ex,ez);if(e<.85+P.r&&b.y<2.1&&b.vz*m.s>-.5){const s=Math.hypot(b.vx,b.vz);b.z=kz-m.s*(.86+P.r);b.vz=-m.s*Math.max(4,s*.55);b.vx=(ex*2+Math.random()-.5)*3;if(s>7){toast('🧤 Saved!',800);snd(240,.12,'triangle',.1);v.cheer=Math.max(v.cheer,.7)}}}
+    for(const m of v.gk){const kz=m.s*(gz-.9),ex=b.x-m.x,ez=b.z-kz,e=Math.hypot(ex,ez);if(e<.85+P.r&&b.y<2.1&&b.vz*m.s>-.5){const s=Math.hypot(b.vx,b.vz);b.z=kz-m.s*(.86+P.r);b.vz=-m.s*Math.max(4,s*.55);b.vx=(ex*2+Math.random()-.5)*3;if(s>7&&S.o===spMe_()){if(on)toast('🧤 Saved!',800);snd(240,.12,'triangle',.1);v.cheer=Math.max(v.cheer,.7)}}}
     // goals, then the edges
-    const az=Math.abs(b.z),s=Math.sign(b.z)||1,inG=Math.abs(b.x)<P.gw/2-P.r*.5&&b.y<P.gh;if(az>gz+.35&&az<gz+1.2&&inG&&b.vz*s>0){spGoal(v,s);break}
+    const az=Math.abs(b.z),s=Math.sign(b.z)||1,inG=Math.abs(b.x)<P.gw/2-P.r*.5&&b.y<P.gh;if(az>gz+.35&&az<gz+1.2&&inG&&b.vz*s>0){if(S.o===spMe_()){if(S.ph)spMatchGoal(v,s);else spGoal(v,s)}else b.vx=b.vy=b.vz=0;break}
     if(P.gz&&az>gz&&az<gz+1.3&&Math.abs(b.x)<P.gw/2+P.r&&!inG){b.vx=Math.abs(b.vx)*(Math.sign(b.x)||1)+Math.sign(b.x);b.x+=Math.sign(b.x)*.1}
     if(az>P.hz-P.r&&!(inG&&!P.gz)){b.z=s*(P.hz-P.r);b.vz=-s*Math.abs(b.vz)*.7}if(Math.abs(b.x)>P.hx-P.r){const w=Math.sign(b.x);b.x=w*(P.hx-P.r);b.vx=-w*Math.abs(b.vx)*.7}}
-  v.ball.position.set(b.x,b.y,b.z);if(!P.puck){v.ball.rotation.x+=b.vz*dt/P.r;v.ball.rotation.z-=b.vx*dt/P.r}
+  {const k=Math.exp(-9*dt);F.ex*=k;F.ey*=k;F.ez*=k}v.ball.position.set(b.x+F.ex,Math.max(P.puck?.16:P.r+.06,b.y+F.ey),b.z+F.ez);if(!P.puck&&live_){v.ball.rotation.x+=b.vz*dt/P.r;v.ball.rotation.z-=b.vx*dt/P.r}
   for(const m of v.gk){const near=b.z*m.s>0,t=near?clamp(b.x,-P.gw/2+.6,P.gw/2-.6):0,st=clamp(t-m.x,-P.ks*dt,P.ks*dt);m.x+=st;m.g.position.x=m.x;spWalk(m,dt,Math.abs(st)>.001?3:0)}
+  spMarks(v);if(!on)return;if(S.ph)return spMatchHud(v);
   spHud(`${v.e} ${v.score} goal${v.score===1?'':'s'}`,P.puck?`Skate into the puck, ${touchMode?'tap Fire':'click'} to shoot`:`Run into the ball, ${touchMode?'tap Fire':'click'} to shoot`)}
+function spMatchGoal(v,s){const S=v.fm.s;S.sc[s>0?0:1]++;S.ph=3;S.t=2.2;v.bl.vx=v.bl.vy=v.bl.vz=0;net.sendT=0}
 function spGoal(v,s){const b=v.bl;v.score++;b.wait=1.8;b.vx=b.vy=b.vz=0;v.ball.position.set(b.x,b.y,b.z);const nb=spBest(v,v.score);spPay(1);banner(`GOAL!<small>${v.score} this visit${nb&&v.score>1?' · new record!':''} · +1 golden orange</small>`,1700);v.b1=v.score+(v.score===1?' GOAL':' GOALS');spBoard(v);spCheer(v,3.5);spConf(v,0,3,s*(v.P.gz||v.P.hz));snd(330,.5,'sawtooth',.05,340)}
-function spShoot(){const v=spg.free;if(!v||me.drive)return false;const b=v.bl,P=v.P;if(b.wait>0||Math.hypot(b.x-(me.x-v.x),b.z-(me.z-v.cz))>2.7||me.y>1.5)return false;const p=P.kick;b.vx=Math.sin(yaw)*p;b.vz=Math.cos(yaw)*p;b.vy=P.lift;me.a=yaw;snd(P.puck?700:180,.1,P.puck?'square':'triangle',.12,P.puck?300:90);return true}
+function spShoot(){const v=spg.free;if(!v||me.drive)return false;const b=v.bl,P=v.P,S=v.fm.s;if(!S||!v.fm.on)return false;if(S.ph&&S.ph!==2)return true;if(b.wait>0||Math.hypot(b.x-(me.x-v.x),b.z-(me.z-v.cz))>2.7||me.y>1.5)return false;const p=P.kick;spClaim(v);b.vx=Math.sin(yaw)*p;b.vz=Math.cos(yaw)*p;b.vy=P.lift;me.a=yaw;snd(P.puck?700:180,.1,P.puck?'square':'triangle',.12,P.puck?300:90);return true}
 // every frame in town: hide far stadiums, the crowd, water, and the ball games
 let spT=0;function upSport(dt){const cx=cam.position.x,cz=cam.position.z,F=165+110*(me.skyK||0);SPARK.visible=cx<-TNW+F&&me.y>-3;if(spg.on&&!spg.lock)spEnd();let fr=null;
   if(SPARK.visible)for(const v of SPORTS){const dx=Math.max(0,Math.abs(cx-v.x)-v.wx),dz=Math.max(0,v.cz+v.z0-cz,cz-v.cz-v.z1),d=Math.hypot(dx,dz);v.g.visible=d<F*.8;if(!v.g.visible)continue;if(!v.drawn){v.drawn=1;spBoard(v)}
     const x=me.x-v.x,z=me.z-v.cz,ins=Math.abs(x)<v.wx&&z>v.z0&&z<v.z1&&me.y<v.H;if(v.top)v.top.visible=!(ins||Math.abs(cx-v.x)<v.wx&&cz>v.cz+v.z0&&cz<v.cz+v.z1&&cam.position.y<v.H+1);
     v.pitch.material.emissiveIntensity=nkCur*.5;v.cheer=Math.max(0,v.cheer-dt);const am=v.cheer>0?.34:.045,w=v.cheer>0?11:2.4;v.fans[0].position.y=Math.abs(Math.sin(clock*w))*am;v.fans[1].position.y=Math.abs(Math.cos(clock*w))*am;const fv=d<75;v.fans[0].visible=v.fans[1].visible=fv;if(v.water)v.water.position.y=.39+Math.sin(clock*1.4)*.012;
     if(v.P&&Math.abs(x)<v.hx+.5&&Math.abs(z)<v.hz+.5&&me.y<2)fr=v;else if(v.P)v.px=v.pz=undefined}
-  if(fr!==spg.free){if(spg.free&&!spg.on){spg.free.score=0;spg.free.b1='';spBoard(spg.free);spBallReset(spg.free);spHud(null)}if(fr)toast(fr.P.puck?'🏒 Shoot the puck into either goal!':'⚽ Score in either goal!',1800);spg.free=fr}
-  if(fr&&!spg.on)spFree(fr,dt)}
-function spLeaveTown(){if(spg.on)spEnd();if(spg.free){spg.free=null;spHud(null)}SPARK.visible=false}
+  if(fr)fr.fm.gr=3;else if(spMatchOn(spg.free)&&spg.free.fm.gr>0){fr=spg.free;fr.fm.gr-=dt}// a jump or a step off the pitch does not end your match
+  if(spg.on)fr=null;
+  if(fr!==spg.free){if(spg.free&&!spg.on){spg.free.score=0;spg.free.b1='';spBoard(spg.free);spHud(null)}if(fr&&!spMates(fr).length)toast(fr.P.puck?'🏒 Shoot the puck into either goal!':'⚽ Score in either goal!',1800);spg.free=fr}
+  for(const v of SPFM){spSync(v,dt,v===fr);if(v.fm.s&&(v===fr||v.g.visible))spFree(v,dt,v===fr&&v.fm.on);else if(v.g.visible){v.ball.position.set(v.bl.x,v.bl.y,v.bl.z);spMarks(v)}}
+  if(fr&&!fr.fm.on)spHud(null)}
+function spLeaveTown(){if(spg.on)spEnd();if(spg.free){spg.free.fm.on=false;spg.free=null;spHud(null)}SPARK.visible=false}
 // side button: pick a stadium and go there
-function goSport(k){if(goBusy())return;const v=SPK[k];if(!v)return;if(spg.on)spEnd();if(ugIn())me.y=0;const s=v.x<SPX?1:-1;me.chute=false;me.x=v.x+s*(v.wx+4.5);me.z=v.cz;me.y=0;me.vy=0;me.a=yaw=-s*PI/2;pitch=.04;puff(me.x,1,me.z,0xffffff,14,.3,4,.6);rpToggle(false);toast(`${v.e} ${v.n}. The gate is right in front of you!`,2200)}
+function goSport(k){if(goBusy())return;const v=SPK[k];if(!v)return;if(spg.on)spEnd();if(spg.free)spg.free.fm.gr=0;if(ugIn())me.y=0;const s=v.x<SPX?1:-1;me.chute=false;me.x=v.x+s*(v.wx+4.5);me.z=v.cz;me.y=0;me.vy=0;me.a=yaw=-s*PI/2;pitch=.04;puff(me.x,1,me.z,0xffffff,14,.3,4,.6);rpToggle(false);toast(`${v.e} ${v.n}. The gate is right in front of you!`,2200)}
 
 // ---- City buses: three lines that run to a timetable worked out from the clock, so everyone in town sees the same buses. They pull up at their stops, open the doors and wait. ----
 const BUSN=[{n:'Orange Line',c:0xff7a1a,h:'#d95e00',nb:2,C:[[-52,0],[52,0],[52,118],[-52,118]],S:[['Town Center',-26,0],['Mandarin Mall',52,30],['Capy School',52,62],['Maple Lane',0,118],['Capy Cinema',-52,88],['Capy Hospital',-52,56]]},
@@ -3655,6 +3728,7 @@ function onRemote(p){const s=p.presence||{};if(p.kind!=='viewer'||p.isMe&&p.same
   r.kills=clamp(num(s.k)|0,0,9999);const wk=typeof s.w==='string'&&WEAP[s.w]?s.w:'pistol';r.m.skin=typeof s.sk==='string'&&SKINS[s.sk]?s.sk:'';if(r.w!==wk||r.m.gunKey!==wk+'|'+r.m.skin){r.w=wk;r.kit=[wk];buildGun(r.m,wk)}
   dressGear(r.m,Array.isArray(s.gr)?s.gr.filter(k=>ARMOR[k]):[]);dressJob(r.m,typeof s.jb==='string'&&JOBS.some(j=>j[0]===s.jb)?s.jb:'');setDriveMesh(r.m,s.pl===2?num(s.dv,-1)|0:-1);champGear(r.m,s.c1===1);holdItem(r.m,s.pl===2&&typeof s.it==='string'&&ITEMS[s.it]?s.it:'');r.hs=s.pl===2?num(s.hs,-1)|0:-1;r.bu=s.pl===2?num(s.bu,-1)|0:-1;r.sw=s.pl===2?num(s.sw,-1)|0:-1;r.cn=s.pl===2?num(s.cn,-1)|0:-1;r.cc=Math.abs(num(s.cc)|0);r.hl=s.pl===2&&s.hl===1?1:0;r.hv=s.pl===2?num(s.hv,-1)|0:-1;
   r.wp=s.pl===2&&Array.isArray(s.wp)&&s.wp.length===2?[clamp(num(s.wp[0]),-240,380),clamp(num(s.wp[1]),LZ-LD,FZ+FR)]:null;
+  spHear(r,s.pl===2?s.sp:null);
   const alive=!!s.al;if(r.alive&&!alive){starBurst(r.x,r.y+1,r.z)}if(!r.alive&&alive){r.x=r.tx;r.y=r.ty;r.z=r.tz}r.alive=alive;r.m.g.visible=alive&&r.area===area;
   // their shots: draw a tracer along their aim
   const f=num(s.f);if(f!==r.lastF){r.lastF=f;if(alive&&r.area===area&&live()){r.kick=1;const w=WEAP[r.w];
@@ -3692,7 +3766,7 @@ function sendPresence(dt,force){if(!net.room)return;net.sendT-=dt;if(net.sendT>0
   const r2=v=>Math.round(v*100)/100;const pl=inArena()&&state==='play'?1:area==='lobby'&&me&&state!=='menu'?2:0;const inGame=pl===1;
   const s=pl?{jb:me&&area==='lobby'?me.jobSel||'':'',c1:me&&me.m&&me.m.champK?1:0,dv:me&&me.drive?me.drive.ci:-1,sw:area==='lobby'&&fr.on&&fr.k==='swan'?fr.i:-1,bu:area==='lobby'&&me&&me.bus?me.bus.b.id*10+me.bus.s:-1,cn:area==='lobby'&&save.condo>=0?save.condo:-1,cc:save.condoC|0,pt:me&&me.fl?r2(me.fl.pit):0,rl:me&&me.fl?r2(me.fl.roll):0,it:me&&area==='lobby'?me.item||'':'',hs:area==='lobby'?myHouse:-1,hl:area==='lobby'&&myHouse>=0&&save.hlock?1:0,hv:area==='lobby'&&myHouse>=0&&houses[myHouse]?(houses[myHouse].v|0)*16+(houses[myHouse].c|0):-1,qp:area==='lobby'&&me&&me.qp>=0?me.qp:-1,pl,nk:save.nick,c:save.color|0,x:r2(me.x),y:r2(me.y),z:r2(me.z),a:r2(me.a),p:r2(pitch),hp:Math.round(me.hp),ar:Math.round(me.arm),al:me.alive?1:0,w:me.w,gr:seen(),k:me.kills,d:net.d,kb:net.kb,f:net.f,h:net.hits,sk:skinOf(me.w),pw:pw()||'',fl:me.flying?1:0,wp:area==='lobby'&&way&&!way.pid?[Math.round(way.x),Math.round(way.z)]:null,em:me.emoteT>0?EMI[me.emote]:-1,ut:net.ut||null,cr:me.crouch?1:0,sl:me.slide>0?1:0,bs:null,mt:null}:{pl:0,nk:save.nick,bs:null,h:null};
   if(pl){s.mv=pl===1&&me.vote?me.vote:null;s.rdy=pl===1&&me.ready?1:0;s.mo=pl===1?mode:null;s.tm=pl===1&&rd?me.team:-1;s.rs=null;s.ta=null}
-  if(pl===2){s.h=null;s.kb=''}
+  if(pl===2){s.h=null;s.kb='';s.sp=banUntil?null:spPres()}
   if(pl===1&&rd&&amHost()){s.rs=[rd.sc[0],rd.sc[1],rd.n,PH.indexOf(rd.ph),Math.round(rd.t*10)/10,MAPKEYS.indexOf(rd.map),rd.size,rd.counts||MAPKEYS.map(()=>0)];s.ta=rd.ta}
   if(inGame&&amHost()){s.bs=bots().map(b=>[r2(b.x),r2(b.y),r2(b.z),r2(b.a),Math.round(b.hp),b.alive?1:0,WORDER.indexOf(b.w),b.fc,b.kills,b.deaths,b.kb||'',b.team,b.ic|0]);s.mt=Math.round(matchT)}
   s.bc=banCmds();s.bd=banUntil?1:0;
@@ -3851,7 +3925,7 @@ const JOBE={'':'🙂',chef:'👨‍🍳',police:'👮',fire:'🧑‍🚒',doctor
 let rpSec='';
 function rpDraw(){const hd=t=>`<div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:6px"><span>${t}</span><button data-rp="close" style="border:0;background:#eadfcf;border-radius:10px;width:30px;height:30px;font:900 14px Nunito,sans-serif;cursor:pointer">✖</button></div>`;
   if(rpSec==='job')rpp.innerHTML=hd('👔 Pick a job')+`<div style="background:#f3e9da;border-radius:12px;padding:8px 10px;margin:2px 0 6px;line-height:1.35">${me.jobSel?`Jobs finished: ${jDone(me.jobSel)} · 🍊 ${jPay(me.jobSel)} each time, plus ${JBONUS} extra every 5`:'Pick a job, do the tasks and earn golden oranges!'}<div style="opacity:.7;font-size:12px;margin-top:3px">Take breaks or swap jobs any time. Nobody gets fired in Capy Town!</div></div>`+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${JOBS.map(([k,n])=>rpBtn('job:'+k,(JOBE[k]||'')+' '+(k?n:'Citizen'),(me.jobSel||'')===k).replace('margin:3px;width:126px','margin:0;width:100%')).join('')}</div>`;
-  else if(rpSec==='sport')rpp.innerHTML=hd('🏟️ Pick a sport')+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SPORTS.map(v=>{const b=(save.sports||{})[v.k]|0;return rpBtn('spgo:'+v.k,`<span style="font-size:24px;display:block">${v.e}</span>${v.s}<span style="display:block;font-size:11px;font-weight:800;opacity:.7">${b?'Best: '+SPBEST[v.k](b):'Not played yet'}</span>`).replace('margin:3px;width:126px','margin:0;width:100%')}).join('')}</div>`;
+  else if(rpSec==='sport')rpp.innerHTML=hd('🏟️ Pick a sport')+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${SPORTS.map(v=>{const b=(save.sports||{})[v.k]|0;return rpBtn('spgo:'+v.k,`<span style="font-size:24px;display:block">${v.e}</span>${v.s}<span style="display:block;font-size:11px;font-weight:800;opacity:.7">${(n=>n?`👥 ${n} playing now`:'')(v.fm?spMates(v).length:0)||(b?'Best: '+SPBEST[v.k](b):v.fm?'Play with friends':'Not played yet')}</span>`).replace('margin:3px;width:126px','margin:0;width:100%')}).join('')}</div>`;
   else if(rpSec==='deco')rpp.innerHTML=decoDraw(hd);
   else if(rpSec==='home'){const mine=hHomes(),row=(h,btns)=>`<div style="display:flex;align-items:center;gap:6px;background:#f3e9da;border-radius:12px;padding:7px 8px;margin:4px 0"><div style="flex:1;text-align:left"><div>${hAddr(h)}</div><div style="opacity:.7;font-size:11px">${h.lot?`Empty lot · free`:`${hStyle(h)} · ${hBeds(h)} bed · free`}</div></div>${btns}</div>`,sb=(d,t,bg)=>`<button data-rp="${d}" style="border:0;border-radius:10px;padding:7px 8px;font:900 12px Nunito,sans-serif;cursor:pointer;background:${bg||'#ffc83d'};color:#2b1d12">${t}</button>`;
     let o=hd('🏠 Homes');{const id=save.condo,C=id>=0&&condos[Math.floor(id/100)],cr=(t,s,q)=>`<div style="display:flex;align-items:center;gap:6px;background:#f3e9da;border-radius:12px;padding:7px 8px;margin:4px 0"><div style="flex:1;text-align:left"><div>${t}</div><div style="opacity:.7;font-size:11px">${s}</div></div>${q}</div>`;o+=`<div style="margin:8px 0 2px">Condos</div>`+(C?cr(`🏢 ${C.n} ${condoNo(Math.floor(id/10)%10,id%10)}`,'Your condo',sb('cgo','Go home')):'')+condos.map(c=>cr(c.n,c.b.pool?'Roof pool · free condos':'Roof helipad · free condos',sb('cvis:'+c.bi,'Visit'))).join('')}
@@ -4585,7 +4659,7 @@ const camPos=new R.Vector3(0,30,40),camLook=new R.Vector3();let camH=2.6;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);if(escOn){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);
+function frame(now){requestAnimationFrame(frame);if(escOn){last=now;return}const dt=clamp((now-last)/1000,0,.05);last=now;update(dt);
   const port=innerWidth<innerHeight;
   if(me){const cp=Math.cos(pitch),fx_=Math.sin(yaw)*cp,fy=Math.sin(pitch),fz_=Math.cos(yaw)*cp,rx=-Math.cos(yaw),rz=Math.sin(yaw);
     const fp=inArena()&&me.alive&&state!=='over'&&!(me.emoteT>0),lob=area==='lobby';const low=me.slide>0?.62:me.crouch?.74:1;camH+=((scoped||fp?1.75:lob?2.2:2.6)*low-camH)*Math.min(1,dt*10);const pl=me.fl&&me.drive&&me.drive.K?me.drive.K:me.bus?{cam:11.5,ch:3.2}:fr.on?fr.cam:null;const tg=specTarget();const head=new R.Vector3(tg.x,tg.y+(pl?pl.ch:camH),tg.z);const dist=scoped||fp?.01:pl?pl.cam:lob?(port?6.6:5.9):(port?6.2:5.4),side=scoped||fp?0:lob?0:(port?.85:1.35);
