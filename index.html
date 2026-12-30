@@ -177,7 +177,7 @@ body.intown #ammo,body.intown #reload,body.intown #nade,body.intown #swap,body.i
 <div id="xh"><i></i><i></i><i></i><i></i><b></b></div>
 <div id="hit"></div>
 <div id="bars"><div id="ammo"><span id="wname">Pea Pistol</span><b id="ammon">12/12</b></div><div class="bar" id="arb"><i></i></div><div class="bar" id="hpb"><i></i></div></div>
-<div id="keyshelp">WASD move &middot; mouse aim &middot; click fire &middot; right-click aim<br>Space jump &middot; C crouch &middot; X slide &middot; R reload &middot; Q/E or 1-9 swap &middot; G utility &middot; B emote &middot; T inspect</div>
+<div id="keyshelp">WASD move &middot; mouse aim &middot; click fire &middot; right-click aim &middot; Y chat<br>Space jump &middot; C crouch &middot; X slide &middot; R reload &middot; Q/E or 1-9 swap &middot; G utility &middot; B emote &middot; T inspect</div>
 <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
 <div id="lookzone"></div>
 <button class="act" id="fire" aria-label="Fire">Fire</button>
@@ -3775,7 +3775,7 @@ async function initRoom(){try{if(!window.claude||!claude.use)return;const room=a
   room.onPeers(ch=>{for(const p of ch.peers)if(p.sameTab)net.myPeer=p.peer;for(const p of ch.left)dropRemote(p.peer);for(const p of[...ch.joined,...ch.updated])if(!p.sameTab)onRemote(p);updNet()},()=>{net.on=false;updNet()})}catch(e){}}
 const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 function onRemote(p){const s=p.presence||{};if(p.kind!=='viewer'||p.isMe&&p.sameTab)return;
-  banHear(p.peer,s.bc);
+  banHear(p.peer,s.bc);chHear(p.peer,s);
   if(!s.pl){dropRemote(p.peer);return}
   let r=net.remotes[p.peer];
   if(!r){const nick=String(typeof s.nk==='string'?s.nk:'Capy').replace(/[\u0000-\u001f]/g,'').slice(0,14)||'Capy';
@@ -3829,7 +3829,7 @@ function sendPresence(dt,force){if(!net.room)return;net.sendT-=dt;if(net.sendT>0
   if(pl===2){s.h=null;s.kb='';s.sp=banUntil?null:spPres()}
   if(pl===1&&rd&&amHost()){s.rs=[rd.sc[0],rd.sc[1],rd.n,PH.indexOf(rd.ph),Math.round(rd.t*10)/10,MAPKEYS.indexOf(rd.map),rd.size,rd.counts||MAPKEYS.map(()=>0)];s.ta=rd.ta}
   if(inGame&&amHost()){s.bs=bots().map(b=>[r2(b.x),r2(b.y),r2(b.z),r2(b.a),Math.round(b.hp),b.alive?1:0,WORDER.indexOf(b.w),b.fc,b.kills,b.deaths,b.kb||'',b.team,b.ic|0]);s.mt=Math.round(matchT)}
-  s.bc=banCmds();s.bd=banUntil?1:0;
+  s.ch=pl?chOut():null;s.bc=banCmds();s.bd=banUntil?1:0;
   const js=JSON.stringify(s);if(js===net.lastJs)return;net.lastJs=js;net.room.presence(s).catch(()=>{})}
 function lobbyPeers(){return net.room&&net.room.peers?net.room.peers().filter(p=>p.kind==='viewer'&&!p.sameTab&&p.presence&&typeof p.presence.nk==='string'):[]}
 function updNet(){const n=Object.values(net.remotes).filter(r=>r.area===area).length,all=lobbyPeers().length;const el=$('net');el.classList.toggle('on',net.on);$('nett').textContent=net.on?(n?`Online · ${n+1} in ${area||'arena'}`:all?`Online · ${all+1} here`:'Online · just you'):'Bots only'}
@@ -4026,7 +4026,7 @@ function rpDo(a,v){snd(700,.06,'triangle',.07);if(me.ride&&['air','rkt','heli','
   rpMark()}
 rpb.addEventListener('click',e=>{const b=e.target.closest('[data-rq]');if(!b||!me)return;unlockAudio();const k=b.dataset.rq;if(k==='job'||k==='it'||k==='sport'||k==='city'||k==='home'||k==='deco'){if(k==='deco'&&!myIn()&&rpSec!=='deco'){toast(myHouse>=0?'Go inside your house to decorate it!':'Get a house first: tap 🏠 Home!',1800);return}rpToggle(undefined,k)}else{rpToggle(false);rpDo(k)}});
 rpp.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b||!me)return;const [a,v]=b.dataset.rp.split(':');if(a==='close'){rpToggle(false);return}rpDo(a,v);rpDraw()});
-addEventListener('keydown',e=>{if(e.code==='KeyJ'&&me&&state==='lobby'&&inTown()&&!e.repeat)rpToggle()});
+addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!chat.on&&me&&state==='lobby'&&inTown()&&!e.repeat)rpToggle()});
 function upRP(dt){if(cleanSave.msg&&me&&state==='lobby'){if(cleanSave.msg===1)cleanSave.msg=performance.now()+3500;else if(performance.now()>cleanSave.msg){cleanSave.msg=0;toast('🎂 Happy Birthday! Free Birthday Cake and Vanilla Cake skins on all your guns. Pick them in Shop › Skins.',4500)}}const on=!!me&&state==='lobby'&&inTown();if(rpb.dataset.on!==String(on)){rpb.dataset.on=on;rpb.style.display=on?'flex':'none';if(!on)rpp.style.display='none';rpMark()}upJob(on,dt)}
 
 /* ---------- Orange Bank: a daily gift, free top-ups and savings that grow. save.bank = {b savings, t last growth, f last top-up, d last gift day, s gift streak} ---------- */
@@ -4328,7 +4328,7 @@ wmEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!me)
   else if(a==='go'||a==='go2'){const old=way,s=a==='go'?wm.sel:way;setWay(s);if(sdStart())wmOpen(false);else setWay(old)}
   else if(a==='pin'){const s=wm.sel;sdStop();setWay(s);wmOpen(false);toast(`Waypoint set: ${s.n}. Follow the red pin!`,1900)}
   else if(a==='stop'){sdStop('Self-driving is off. You are driving now.');wm.card='';wmCardUp()}else if(a==='clear'){sdStop();setWay(null);wm.sel=null;wmCardUp()}});
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&me&&state==='lobby'&&inTown())wmOpen();else if(wm.on&&(e.code==='Escape'||e.code==='KeyP')){e.stopImmediatePropagation();e.preventDefault();wmOpen(false)}},true);
+addEventListener('keydown',e=>{if(chat.on)return;if(e.code==='KeyM'&&!e.repeat&&me&&state==='lobby'&&inTown())wmOpen();else if(wm.on&&(e.code==='Escape'||e.code==='KeyP')){e.stopImmediatePropagation();e.preventDefault();wmOpen(false)}},true);
 // ---- pins over the 3D world: your waypoint and the other players ----
 let wayBeam=null;const wpEl=new Map(),wpV=new R.Vector3();
 function wpShow(id,cls,name,col,x,y,z){let q=wpEl.get(id);if(!q){const d=document.createElement('div');d.className=cls;d.innerHTML='<i></i><span></span>';wpts.appendChild(d);q={d,t:''};wpEl.set(id,q)}q.on=true;const W=innerWidth,H=innerHeight;wpV.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);const back=wpV.z>-.1;wpV.applyMatrix4(cam.projectionMatrix);let px=wpV.x*(back?-1:1),py=wpV.y*(back?-1:1);if(back){py=-1;const m=Math.max(Math.abs(px),.001);px=px/m*Math.max(.9,Math.abs(px))}
@@ -4598,7 +4598,7 @@ let clock=0;
 let tpSave=0;function update(dt){clock+=dt;if(me&&state==='play'&&!document.hidden){save.tp=(save.tp||0)+dt;tpSave+=dt;if(tpSave>60){tpSave=0;persist()}}for(const l of leaves)l.g.rotation.z=Math.sin(clock*1.3+l.p)*.04;gU.uT.value=clock;upFx(dt);
   if(me)gU.uP.value.set(me.x,0,me.z);
   for(const br of barrels)if(!br.b.on){br.t-=dt;if(br.t<=0){br.b.on=true;br.g.visible=true;br.hp=30}}
-  sendPresence(dt);upRemotes(dt);
+  sendPresence(dt);upRemotes(dt);upChat(dt);
   if(!live()){for(const p of pickups)p.spin.rotation.y+=dt*2;return}
   if(state==='play')matchT-=dt;
   // me
@@ -4745,7 +4745,55 @@ save.color=save.color??Math.floor(Math.random()*SCARVES.length);
 menuScreen();banTick();requestAnimationFrame(frame);
 initCloud();initRoom().then(()=>{updNet();if(state==='menu')$('netstat')&&($('netstat').innerHTML=netLine())});
 setInterval(()=>{if(state==='menu'&&$('netstat'))$('netstat').innerHTML=netLine()},3000);
-window.__cc={ride:{near:()=>nearRide(),off:h=>rideOff(h),RSEAT},rpDo,CITYB,goCity,fr,FAIR,FCO,FW,FC,FD,FL,AQ,frOff,goFair,spg,SPORTS,SPK,spStart,goSport,job:{jb,set:jobSet,tap:jobTap,go:jobGo,JOBB,JTASK,jB,boxes},bank:{open:bankOpen,close:bankClose,acc:bkAcc,at:()=>BK.at},townSpots,city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,goSubway,ph,phOpen,taxis,taxiSpot,ug,ugEnter,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+/* ---------- chat ----------
+   Messages travel in the sender's live presence as ch = [[seq, text], ...] for a few seconds, so nothing is stored anywhere.
+   Everyone cleans the text again when it arrives. chat.mute = players you muted (until you reload the page). */
+const chat={on:false,seq:0,out:[],sent:[],seen:{},rate:{},mute:new Set(),log:[],bub:[],lock:false,close:false};
+const CHMAX=100,CHKEEP=12000,CHQ=['Hi! 👋','Follow me!','Hop in! 🚗','Wait for me!','Thanks! 🧡','Good game!'];
+const CHBAD=(()=>{const w=s=>s.split('').map(c=>c+'+').join('[._*\\-]*'),roots='fuck fuk shit bullshit bitch cunt nigg fagg asshole dickhead motherf whore slut bastard retard pussy porn rapist'.split(' '),whole='ass dick cock fag wtf stfu kys sex sexy penis vagina boob boobs tits cum hoe rape nude nudes damn crap'.split(' ');return[new RegExp('(^|[^a-z])((?:'+roots.map(w).join('|')+')[a-z]*)','g'),new RegExp('(^|[^a-z])((?:'+whole.map(w).join('|')+'))(?![a-z])','g')]})();
+const chLeet={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
+// rude words, links, email addresses and phone numbers turn into stars
+function chClean(t){t=String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,' ').replace(/\s+/g,' ').trim().slice(0,CHMAX);
+  t=t.replace(/\S+@\S+\.\S+/g,'***').replace(/(https?:\/\/|www\.)\S+/gi,'***').replace(/[\w-]+\.(com|net|org|gg|io|co|tv|me|ly|app|xyz)\b\S*/gi,'***').replace(/(\d[\s().+-]*){7,}/g,'*** ');
+  for(const map of[/[013457@$]/g,/[013457@$!]/g]){const low=t.replace(/[A-Z]/g,c=>c.toLowerCase()).replace(map,c=>chLeet[c]);let o=t.split('');for(const re of CHBAD){re.lastIndex=0;let m;while((m=re.exec(low))){const a=m.index+m[1].length;if(/^shi+take/.test(m[2])){re.lastIndex=a+m[2].length;continue}for(let i=a;i<a+m[2].length;i++)o[i]='*';re.lastIndex=a+m[2].length}}t=o.join('')}
+  return t.trim()}
+const chEl=document.createElement('div');chEl.id='chat';chEl.innerHTML='<div id="chlog" aria-live="polite"></div><div id="chbox"><div id="chq"></div><form id="chf"><input id="chi" type="text" maxlength="'+CHMAX+'" placeholder="Say something nice..." autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Chat message"><button id="chs">Send</button><button type="button" id="chx" aria-label="Close chat">✕</button></form><small>Never share your real name, address, school or passwords. Tap a name to mute.</small></div>';document.body.appendChild(chEl);
+{const b=document.createElement('button');b.id='chb';b.type='button';b.setAttribute('aria-label','Chat');b.textContent='💬';$('pause').before(b);b.addEventListener('click',()=>{b.blur();chat.on?chClose():chOpen()});
+  const st=document.createElement('style');st.textContent=`#chb{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,248,236,.92);font-size:20px;line-height:1;box-shadow:0 2px 0 rgba(43,29,18,.18);cursor:pointer;padding:0}
+#chat{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:310px;max-width:calc(100vw - 24px);box-sizing:border-box;z-index:22;pointer-events:none;font:800 14px/1.3 Nunito,sans-serif;color:#fff8ec}
+#hud{z-index:1}@media (max-width:480px){body.touch.intown #score{display:none}}
+body:not(.play) #chat{display:none}#chlog{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#chlog div{background:rgba(43,29,18,.74);border-radius:12px;padding:5px 11px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}#chlog div.old{display:none}#chlog b{color:#a8e0ff;margin-right:5px;cursor:pointer}#chlog .me b{color:#ffc83d;cursor:default}#chlog .sys{color:#ffe7a3;font-size:12.5px}
+#chbox{display:none;margin-top:6px}#chat.on{pointer-events:auto;z-index:62;background:rgba(43,29,18,.82);border-radius:18px;padding:10px}#chat.on #chbox{display:block}#chat.on #chlog{max-height:min(230px,34vh);overflow-y:auto;flex-wrap:nowrap}#chat.on #chlog div,#chat.on #chlog div.old{display:block;background:none;padding:1px 4px;flex-shrink:0}
+#chq{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}#chq button,#chs,#chx{border:0;border-radius:999px;background:#fff8ec;color:#2b1d12;font:900 12.5px Nunito,sans-serif;padding:6px 10px;cursor:pointer}
+#chf{display:flex;gap:6px;margin:0}#chi{flex:1;min-width:0;border:0;border-radius:12px;padding:9px 11px;font:800 16px Nunito,sans-serif;background:#fff8ec;color:#2b1d12}#chi:focus-visible{outline:3px solid #ffc83d}#chs{background:#ff7a1a;color:#fff;font-size:14px;border-radius:12px}#chx{border-radius:12px}#chat small{display:block;margin-top:6px;font-size:11px;opacity:.8}
+body.touch #chat{bottom:auto;top:calc(env(safe-area-inset-top) + 290px);width:min(230px,56vw);font-size:13px}@media (max-height:520px){body.touch #chat{top:calc(env(safe-area-inset-top) + 104px)}}
+body.touch #chat.on{top:calc(env(safe-area-inset-top) + 62px);right:8px;width:min(420px,calc(100vw - 16px))}@media (max-height:520px){body.touch #chat.on{top:6px}body.touch #chat.on #chlog{max-height:22vh}}`;document.head.appendChild(st);
+  for(const q of CHQ){const k=document.createElement('button');k.type='button';k.textContent=q;k.addEventListener('click',()=>{if(chSay(q))chClose()});$('chq').appendChild(k)}}
+function chOpen(){if(chat.on||!me||!live()||banUntil||wm.on)return;chat.on=true;chat.lock=!!document.pointerLockElement;for(const k in kb)kb[k]=false;firing=false;inp.x=inp.y=0;if(emOpen)emWheel(false);rpToggle(false);if(document.pointerLockElement)document.exitPointerLock();chEl.classList.add('on');$('chi').focus();$('chlog').scrollTop=1e6}
+function chClose(relock){if(!chat.on)return;chat.on=chat.close=false;chEl.classList.remove('on');$('chi').blur();if(relock&&chat.lock&&live())lockPtr();chat.lock=false}
+function chLine(name,text,cls,peer){const d=document.createElement('div');if(cls)d.className=cls;if(name){const b=document.createElement('b');b.textContent=name;if(peer)b.addEventListener('click',()=>chMute(peer,name));d.appendChild(b)}d.appendChild(document.createTextNode(text));$('chlog').appendChild(d);chat.log.push({d,t:clock,peer});while(chat.log.length>40)chat.log.shift().d.remove();chOld();$('chlog').scrollTop=1e6}
+function chOld(){const n=chat.log.length;chat.log.forEach((l,i)=>l.d.classList.toggle('old',clock-l.t>9||i<n-(touchMode?3:6)))}
+function chMute(peer,name){if(chat.mute.has(peer)){chat.mute.delete(peer);chLine('',`You can see ${name}'s messages again.`,'sys')}else{chat.mute.add(peer);chLine('',`${name} is muted. Tap their name again to unmute.`,'sys')}}
+function chSay(t){t=chClean(t);if(!t||!me||banUntil)return false;const now=Date.now();chat.sent=chat.sent.filter(x=>now-x<10000);if(chat.sent.length>=5){chLine('','Slow down a little! Try again in a few seconds.','sys');return false}
+  chat.sent.push(now);chat.seq=Math.max(chat.seq+1,now);chat.out.push({q:chat.seq,x:t,t:now});chLine(save.nick||'You',t,'me');chBubble(me,t);if(!Object.keys(net.remotes).length)chLine('','Nobody else is online right now.','sys');sendPresence(0,true);snd(880,.06,'sine',.05);return true}
+function chOut(){const now=Date.now();if(chat.out.length)chat.out=chat.out.filter(m=>now-m.t<CHKEEP).slice(-5);return chat.out.length&&!banUntil?chat.out.map(m=>[m.q,m.x]):null}
+function chHear(peer,s){if(!Array.isArray(s.ch)||!s.pl||s.bd)return;const now=Date.now(),name=String(typeof s.nk==='string'?s.nk:'Capy').replace(/[\u0000-\u001f]/g,'').slice(0,14)||'Capy';
+  for(const m of s.ch.slice(-5)){if(!Array.isArray(m)||typeof m[1]!=='string')continue;const q=num(m[0]);if(q<=(chat.seen[peer]||0))continue;chat.seen[peer]=q;if(chat.mute.has(peer)||banUntil)continue;
+    const R_=chat.rate[peer]=(chat.rate[peer]||[]).filter(x=>now-x<10000);if(R_.length>=7)continue;R_.push(now);const t=chClean(m[1]);if(!t)continue;chLine(name,t,'',peer);snd(660,.07,'sine',.05,880);const r=net.remotes[peer];if(r)chBubble(r,t)}}
+// speech bubble over the capybara's head, only in the lobby and the town so it gives nobody away in a match
+function chBubble(f,t){if(area!=='lobby'||f!==me&&f.area!=='lobby')return;chPop(f);const c=document.createElement('canvas'),g=c.getContext('2d'),F='900 30px Nunito, sans-serif';g.font=F;const L=[];let l='';for(let w of t.split(' ')){while(g.measureText(w).width>400){let i=w.length;while(i>1&&g.measureText(w.slice(0,i)).width>400)i--;if(l){L.push(l);l=''}L.push(w.slice(0,i));w=w.slice(i)}const n=l?l+' '+w:w;if(g.measureText(n).width>400){L.push(l);l=w}else l=n}if(l)L.push(l);if(L.length>4){L.length=4;L[3]+='…'}
+  g.font=F;const W=Math.ceil(Math.max(60,...L.map(x=>g.measureText(x).width)))+44,H=L.length*36+44;c.width=W;c.height=H;g.font=F;g.fillStyle='#fff8ec';const r=20,b=H-18;g.beginPath();g.moveTo(r,0);g.arcTo(W,0,W,b,r);g.arcTo(W,b,0,b,r);g.lineTo(W/2+13,b);g.lineTo(W/2,H);g.lineTo(W/2-13,b);g.arcTo(0,b,0,0,r);g.arcTo(0,0,W,0,r);g.fill();g.fillStyle='#2b1d12';g.textAlign='center';g.textBaseline='middle';L.forEach((x,i)=>g.fillText(x,W/2,14+18+i*36));
+  const tx=new R.CanvasTexture(c);tx.encoding=R.sRGBEncoding;tx.minFilter=R.LinearFilter;tx.generateMipmaps=false;const s=new R.Sprite(new R.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(W/110,H/110,1);s.renderOrder=7;s.layers.enable(3);f.m.g.add(s);chat.bub.push({f,s,h:H/110,t:clock+4+t.length*.05})}
+function chPop(f){chat.bub=chat.bub.filter(b=>{if(f?b.f!==f:clock<b.t&&fighters.includes(b.f)&&area==='lobby'&&(b.f===me||b.f.area==='lobby'))return true;b.s.parent&&b.s.parent.remove(b.s);b.s.material.map.dispose();b.s.material.dispose();return false})}
+let chT=0;function upChat(dt){if(chat.on&&(!live()||banUntil))chClose();if(chat.bub.length){chPop(null);for(const b of chat.bub)b.s.position.y=(b.f===me?2.9:(b.f.tag?b.f.tag.position.y:3.4)+.35)+b.h/2}if((chT-=dt)<=0){chT=.5;chOld()}}
+$('chf').addEventListener('submit',e=>e.preventDefault());$('chs').addEventListener('click',()=>{const v=$('chi');if(!v.value.trim()||chSay(v.value)){v.value='';chClose()}else v.focus()});$('chx').addEventListener('click',()=>chClose());
+// Enter sends when it is pressed and closes when it is let go, so the same key press can't also fire or hop out of a car
+$('chi').addEventListener('keydown',e=>{if(e.isComposing)return;if(e.code==='Escape'){e.preventDefault();e.stopPropagation();chClose()}else if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;const v=$('chi');if(!v.value.trim()||chSay(v.value)){v.value='';chat.close=true}}});
+$('chi').addEventListener('keyup',e=>{if(e.key==='Enter'&&chat.close)chClose(true)});
+addEventListener('keydown',e=>{if((e.code==='KeyY'||e.code==='Slash')&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!chat.on&&me&&live()&&!wm.on&&!escOn&&!/INPUT|TEXTAREA/.test(e.target.tagName||'')){e.preventDefault();chOpen()}});
+
+window.__cc={chat,chSay:t=>chSay(t),chClean,chOpen:()=>chOpen(),ride:{near:()=>nearRide(),off:h=>rideOff(h),RSEAT},rpDo,CITYB,goCity,fr,FAIR,FCO,FW,FC,FD,FL,AQ,frOff,goFair,spg,SPORTS,SPK,spStart,goSport,job:{jb,set:jobSet,tap:jobTap,go:jobGo,JOBB,JTASK,jB,boxes},bank:{open:bankOpen,close:bankClose,acc:bkAcc,at:()=>BK.at},townSpots,city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,goSubway,ph,phOpen,taxis,taxiSpot,ug,ugEnter,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
