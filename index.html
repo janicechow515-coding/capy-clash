@@ -2082,7 +2082,7 @@ for(const b of bldgs)if(b.npc){const p=b.npc,[x,z]=bL(b,p.lx,p.lz);spawnNpc({...
 // Ragdolls: NPCs that get shot, blown up or run over tumble, flop down, lie there dizzy, then get back up
 const OUCH=['Ow! What was that for?!','Hey! Not cool!','Ouch, my fluff!','Whoa… the world is spinning…','I saw stars! Real ones!','Rude!!','My mandarin! Where did it go?'],RUNOVER=['Watch where you are driving!!','I got hit by a car! Again!','Beep beep would have been nice!','Hit and run! Officer Rex!!'];
 let ragSay=0,npcPX=0,npcPZ=0;
-function ragNpc(n,vx,vy,vz,why){const m=n.m;blood(n.x,groundH(n.x,n.z)+1.3,n.z,why==='car'?16:10,vx,vz);if(!n.rag){n.rag={y:groundH(n.x,n.z)+.86,vx:0,vy:0,vz:0,rx:0,rz:0,wx:0,wz:0,t:0,up:0,gnd:false,tx:null,tz:null,ph:Math.random()*9,cd:0,st:0};m.b.position.y=-.9;n.tag.visible=false;for(const e of m.eyes)e.scale.y=.15}
+function ragNpc(n,vx,vy,vz,why){const m=n.m;if(!n.rag){n.rag={y:groundH(n.x,n.z)+.86,vx:0,vy:0,vz:0,rx:0,rz:0,wx:0,wz:0,t:0,up:0,gnd:false,tx:null,tz:null,ph:Math.random()*9,cd:0,st:0};m.b.position.y=-.9;n.tag.visible=false;for(const e of m.eyes)e.scale.y=.15}
   const r=n.rag;if(r.up>0){r.up=0;r.rx=m.g.rotation.x;r.rz=m.g.rotation.z;r.y=m.g.position.y}
   if(why==='car'){r.vx=vx;r.vz=vz;r.vy=Math.max(r.vy,vy)}else{r.vx+=vx;r.vz+=vz;r.vy=Math.max(r.vy,0)+vy}r.t=0;r.gnd=false;r.tx=null;r.cd=.6;
   // tumble away from the push (local frame: +z is the nose)
@@ -3878,7 +3878,7 @@ function fire(f,aimPoint){const w=WEAP[f.w];if(!f.alive||f.cd>0||f.rl>0)return f
     else if(r.b&&r.b.barrel)hurtBarrel(r.b.barrel,w.dmg,f);
     else if(r.t<w.rng&&(pel===1||i%3===0))puff(end.x,end.y,end.z,r.b==='ground'?0xb59a6a:0xd9c9a8,2,.1,1.5,.3)}
   if(f===me)net.f++;return true}
-function damage(t,dmg,from,head,wkey){if(from===me&&pw()==='str')dmg*=1.2;if(!t.alive||(t.spawnProt>0))return;if(dmg>0)blood(t.x,t.y+1.4,t.z,Math.min(14,4+Math.round(dmg/7)),from?(t.x-from.x)*.3:0,from?(t.z-from.z)*.3:0);if(t.kind==='bot'&&!t.puppet&&from&&from!==t&&from.alive){t.alertT=10;t.sus=1;if(!t.target){t.searchT=4;t.wp=[from.x,from.z];t.wpT=4;t.a+=wrap(Math.atan2(from.x-t.x,from.z-t.z)-t.a)*.6}}
+function damage(t,dmg,from,head,wkey){if(from===me&&pw()==='str')dmg*=1.2;if(!t.alive||(t.spawnProt>0))return;if(t.kind==='bot'&&!t.puppet&&from&&from!==t&&from.alive){t.alertT=10;t.sus=1;if(!t.target){t.searchT=4;t.wp=[from.x,from.z];t.wpT=4;t.a+=wrap(Math.atan2(from.x-t.x,from.z-t.z)-t.a)*.6}}
   if(t.kind==='dummy'){t.hp-=dmg;t.hurtT=.15;t.idle=0;if(from===me){hitMarker(head);dmgPop(t,dmg,head);lastDmg=Math.round(dmg);rangeHit(dmg,head)}
     if(t.hp<=0){t.alive=false;t.m.g.visible=false;t.respawnT=rng.on?.9:2;starBurst(t.x,1,t.z);if(from===me){practice++;quest('range');rangePop();snd(880,.12,'triangle',.1,1320)}}updHud();return}
   if(state==='lobby')return;
@@ -4037,7 +4037,7 @@ function onRemote(p){const s=p.presence||{};if(p.kind!=='viewer'||p.isMe&&p.same
     if(Math.hypot(r.x-me.x,r.z-me.z)<35)(SHOTSND[r.w]||SHOTSND.pistol)();
     if(!w.melee){const mz=muzzleWorld(r),cp=Math.cos(r.pitch),d=new R.Vector3(Math.sin(r.ta)*cp,Math.sin(r.pitch),Math.cos(r.ta)*cp);
       if(w.rocket){const g=new R.Group();cyl(.12,.12,.6,0x6b7a44,0,0,0,g).rotation.x=PI/2;g.position.copy(mz);g.lookAt(mz.clone().add(d));scene.add(g);projectiles.push({k:'rocket',g,v:d.multiplyScalar(34),owner:r,t:4,remote:true})}
-      else{const rr=castShot(mz.x,mz.y,mz.z,d.x,d.y,d.z,w.rng,r);tracer(mz,mz.clone().addScaledVector(d,rr.t),0xa8e0ff);if(rr.hit===me&&inTown()&&punOK()){blood(me.x,me.y+1.4,me.z,7,d.x*6,d.z*6);if(me.grounded)me.vy=3;shake=Math.max(shake,.14)}}}}}
+      else{const rr=castShot(mz.x,mz.y,mz.z,d.x,d.y,d.z,w.rng,r);tracer(mz,mz.clone().addScaledVector(d,rr.t),0xa8e0ff);if(rr.hit===me&&inTown()&&punOK()){if(me.grounded)me.vy=3;shake=Math.max(shake,.14)}}}}}
   // hits they landed on me
   if(Array.isArray(s.h)&&net.myPeer){const last=net.lastSeq[p.peer]||0;let mx=last;
     for(const h of s.h){if(!Array.isArray(h))continue;const sq=num(h[2]);if(sq<=last)continue;mx=Math.max(mx,sq);if(state!=='play')continue;const amt=clamp(num(h[1]),0,150);
@@ -4265,7 +4265,7 @@ function rpDraw(){const hd=t=>`<div style="display:flex;justify-content:space-be
     const list=houses.filter(h=>hArea(h)===ar&&!mine.includes(h.i)&&!hTaken(h)).sort((a,b)=>hFrom(a)-hFrom(b)||a.i-b.i);
     o+=list.length?list.map(h=>row(h,sb('hvis:'+h.i,'Visit'))).join(''):`<div style="opacity:.7">No free houses left here.</div>`;rpp.innerHTML=o}
   else if(rpSec==='car')rpp.innerHTML=carPanel(hd);
-  else rpp.innerHTML=hd('🎈 Hold an item')+Object.entries(ITEMS).map(([k,n])=>rpBtn('it:'+k,n,(me.item||'')===k)).join('')+'<div style="font-size:16px;margin:10px 0 4px">🐾 Pick a pet</div>'+Object.entries(PETS).map(([k,n])=>rpBtn('pet:'+k,n,(save.pet||'')===k)).join('')+'<div style="font-size:16px;margin:10px 0 4px">🩸 Cartoon blood</div>'+rpBtn('blood',save.nobl?'Off':'On',!save.nobl)}
+  else rpp.innerHTML=hd('🎈 Hold an item')+Object.entries(ITEMS).map(([k,n])=>rpBtn('it:'+k,n,(me.item||'')===k)).join('')+'<div style="font-size:16px;margin:10px 0 4px">🐾 Pick a pet</div>'+Object.entries(PETS).map(([k,n])=>rpBtn('pet:'+k,n,(save.pet||'')===k)).join('')}
 function rpMark(){for(const b of rpb.querySelectorAll('[data-rq]')){const on=rpp.style.display!=='none'&&b.dataset.rq===rpSec;b.style.background=on?'#ffc83d':'rgba(255,248,236,.94)'}const nb=rpb.querySelector('[data-rq=night]');rpb.querySelector('[data-rq=ban]').style.display=(save.sec|0)>=2?'flex':'none';nb.firstChild.textContent=townNight?'☀️':'🌙'}
 function rpToggle(on,sec){sec=sec||rpSec||'job';const o=on===undefined?(rpp.style.display==='none'||sec!==rpSec):on;rpSec=sec;rpp.style.display=o?'block':'none';if(o){rpDraw();if(document.pointerLockElement)document.exitPointerLock()}rpMark()}
 function rpDo(a,v){snd(700,.06,'triangle',.07);if(me.ride&&['air','rkt','heli','bus','sub','fair','car','home','hvis','hgo','cgo','cvis','spgo'].includes(a)&&!rideOff('q'))return;if(me.bus&&['air','rkt','heli','bus','sub','fair','car','home','hvis','hgo','cgo','cvis'].includes(a))busOff(true);if((a==='cgo'||a==='cvis')&&me.drive){toast(me.sky?'Land and get out first!':'Hop out of your ride first!',1400);return}
@@ -4273,7 +4273,6 @@ function rpDo(a,v){snd(700,.06,'triangle',.07);if(me.ride&&['air','rkt','heli','
   if(a==='spgo'){goSport(v)}
   else if(a==='citygo')goCity(v);
   else if(a==='fn'||a==='fp')nfDo(a,v);
-  else if(a==='blood'){save.nobl=!save.nobl;persist();if(!save.nobl)blood(me.x+Math.sin(me.a),me.y+1.4,me.z+Math.cos(me.a),8);toast(save.nobl?'Blood is off.':'Blood is on.',1200)}
   else if(a==='job'){jobSet(v||'');toast(v?`Your job: ${JOBS.find(j=>j[0]===v)[1]}! Follow the orange ring to earn golden oranges.`:'You are a citizen',2200);rpToggle(false)}
   else if(a==='pet'){save.pet=Object.prototype.hasOwnProperty.call(PETS,v||'')?v||'':'';persist();if(save.pet)toast(`${PETS[save.pet]} is coming with you!`,1600)}
   else if(a==='it'){me.item=v||'';holdItem(me.m,me.item)}
@@ -5279,18 +5278,12 @@ function snTrack(o,x,z,car,hw=.8){let f=SN.ft.get(o);if(!f){SN.ft.set(o,{x,z,s:1
   for(let i=1;i<=n;i++){const px=f.x+nx*st*i,pz=f.z+nz*st*i;if(car)for(const s of hw?[-hw,hw]:[0])v+=snPress(px+nz*s,pz-nx*s,hw?.26:.2,.14);else{f.s=-f.s;if(WX.snow>.2)v+=snPress(px,pz,.5,.62);v+=snPress(px+nz*.27*f.s,pz-nx*.27*f.s,.24,.2)}}
   f.x+=nx*st*n;f.z+=nz*st*n;if(v>.05&&Math.hypot(x-me.x,z-me.z)<22)for(let i=0;i<(car?4:2);i++)wd(x-nx*(car?1.4:.1)+rand(-.5,.5),groundH(x,z)+.15+snAt(x,z),z-nz*(car?1.4:.1)+rand(-.5,.5),nx*(car?2:.6)+rand(-1,1),rand(.8,car?3.4:1.7),nz*(car?2:.6)+rand(-1,1),rand(.05,.11),0xf4f8ff,1)}
 
-// --- flying bits: water drops, snow crumbs and blood, all thrown with real gravity ---
+// --- flying bits: water drops, and snow crumbs, all thrown with real gravity ---
 const WDP={n:0,L:[],im:null};
 function wd(x,y,z,vx,vy,vz,s,c,k=0){if(!WDP.im){const im=WDP.im=new R.InstancedMesh(new R.IcosahedronGeometry(1,1),new R.MeshBasicMaterial({color:0xffffff}),360);im.frustumCulled=false;im.setColorAt(0,new R.Color(1,1,1));im.count=0;scene.add(im)}if(WDP.L.length<360)WDP.L.push({x,y,z,vx,vy,vz,s,c:_wc[c]||(_wc[c]=lin(c)),k,t:0})}
 const _wc={},_wo=new R.Object3D();
-function wdUp(dt){const im=WDP.im;if(!im)return;const L=WDP.L;for(let i=L.length-1;i>=0;i--){const p=L[i];p.t+=dt;p.vy-=12*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const g=(p.x-WP.x)**2+(p.z-WP.z)**2<1e4?groundH(p.x,p.z):0;if(p.vy<0&&p.y<g+.06||p.t>3){if(p.k===0)wavePoke(p.x,p.z,-.05,.2);else if(p.k===2)stain(p.x,g,p.z,p.s*rand(1.6,3));L[i]=L[L.length-1];L.pop()}}
+function wdUp(dt){const im=WDP.im;if(!im)return;const L=WDP.L;for(let i=L.length-1;i>=0;i--){const p=L[i];p.t+=dt;p.vy-=12*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const g=(p.x-WP.x)**2+(p.z-WP.z)**2<1e4?groundH(p.x,p.z):0;if(p.vy<0&&p.y<g+.06||p.t>3){if(p.k===0)wavePoke(p.x,p.z,-.05,.2);L[i]=L[L.length-1];L.pop()}}
   im.count=L.length;im.visible=L.length>0;L.forEach((p,i)=>{_wo.position.set(p.x,p.y,p.z);_wo.rotation.set(0,0,0);_wo.scale.setScalar(p.s);if(p.k!==1){_wo.scale.y*=1+Math.min(1.2,Math.abs(p.vy)*.12)}_wo.updateMatrix();im.setMatrixAt(i,_wo.matrix);im.setColorAt(i,p.c)});im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}
-
-// --- cartoon blood: a few red drops when somebody gets hit, and little spots that fade (rain washes them away). Off switch in Items. ---
-const BL={L:[],im:null};
-function blood(x,y,z,n=10,dx=0,dz=0){if(save.nobl||!me)return;for(let i=0;i<n;i++)wd(x+rand(-.15,.15),y+rand(-.15,.2),z+rand(-.15,.15),dx*rand(.1,.5)+rand(-2,2),rand(1,4.2),dz*rand(.1,.5)+rand(-2,2),rand(.045,.1),0xc4121c,2)}
-function stain(x,y,z,s){if(!BL.im){const g=new R.CircleGeometry(1,12);g.rotateX(-PI/2);const im=BL.im=new R.InstancedMesh(g,new R.MeshBasicMaterial({color:lin(0xa50e17),transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}),90);im.frustumCulled=false;im.count=0;im.renderOrder=2;scene.add(im)}if(wgRoof(x,z)>y+1)y+=.03;BL.L.push({x,y:y+.085+(inTown()?snAt(x,z):0),z,s:Math.min(.34,s),t:14+Math.random()*6});if(BL.L.length>90)BL.L.shift();BL.d=true}
-function blUp(dt){if(!BL.im)return;const f=1+WX.rain*5;for(let i=BL.L.length-1;i>=0;i--){BL.L[i].t-=dt*f;if(BL.L[i].t<=0)BL.L.splice(i,1)}const im=BL.im;im.count=BL.L.length;im.visible=im.count>0;BL.L.forEach((p,i)=>{_wo.position.set(p.x,p.y+i*.0004,p.z);_wo.rotation.set(0,i,0);const s=p.s*Math.min(1,p.t/3);_wo.scale.set(s,1,s*.8);_wo.updateMatrix();im.setMatrixAt(i,_wo.matrix)});im.instanceMatrix.needsUpdate=true}
 
 // --- water: a wave simulation on a 22 cm grid around you. Puddles fill the low spots first, then grow together; drops, feet, tyres and balls make real ripples. Swan Lake uses it too. ---
 const WP={x:1e9,z:1e9,N:0,C:.22,on:false,lv:-1,act:false};
@@ -5372,7 +5365,7 @@ function bolt(){const a=yaw+rand(-.8,.8),d=rand(55,100),x0=me.x+Math.sin(a)*d,z0
 
 const wgSig=()=>{let s=0;houses.forEach((h,i)=>s+=(h.lot?0:1)*(i+1)+(h.x+h.z)*.001*(i+3));return s};
 const wxHere=()=>!!me&&state==='lobby'&&inTown()&&!rkSpace()&&me.y>-2;
-function upWx(dt){const here=wxHere();if(!here){WX.inT=false;wxBtn();wdUp(dt);blUp(dt);return}
+function upWx(dt){const here=wxHere();if(!here){WX.inT=false;wxBtn();wdUp(dt);return}
   if(!WG.m){if(!GR.on)return;wgInit();snInit();wpInit();{const S=[[-22,40],[30,52],[-70,84],[80,90]];for(const [x,z] of S)for(let r=0;r<20;r+=2){const a=r*1.9,X=x+Math.cos(a)*r,Z=TNZ+z+Math.sin(a)*r;if(spClear(X,Z,1.2)){pbAdd('beach',X,Z,.55);break}}for(const [a,q] of[[2.6,.6],[3.5,.7],[4.2,.5],[1.2,.6],[3,.35]])pbAdd('duck',FL.x+Math.cos(a)*FL.rx*q,TNZ+FL.z+Math.sin(a)*FL.rz*q,.42)}}
   const T=evNow(),k=wxKind(T);if((WX.sgT=(WX.sgT||0)-dt)<=0){WX.sgT=4;const s=wgSig();if(WG.sg===undefined)WG.sg=s;else if(WG.sg!==s){WG.sg=s;WXU.uRf.value.dispose();wgInit();SN.ix=WP.ix=-1e9}}
   if(!WX.inT||Math.abs(T-WX.T)>20){// just arrived: work out how much snow and water is already lying around
@@ -5393,7 +5386,7 @@ function upWx(dt){const here=wxHere();if(!here){WX.inT=false;wxBtn();wdUp(dt);bl
   for(const n of npcs)if(!n.rag&&near(n.x,n.z,20))each(n,n.x,n.z,false,0,n.mv);for(const c of npcCars)if(near(c.x,c.z,24))each(c,c.x,c.z,true,.8,c.sp||6);for(const b of buses)if(near(b.x,b.z,26))each(b,b.x,b.z,true,1.1,b.sp||7);
   if(fr.on&&fr.k==='swan'&&FL.b[fr.i]){const b=FL.b[fr.i],v=fr.v||0;if(v>.4)for(const s of[-.8,.8])wavePoke(b.x+Math.cos(b.a)*s+Math.sin(b.a)*1.2,TNZ+b.z-Math.sin(b.a)*s+Math.cos(b.a)*1.2,-.018*v,.5)}
   if(WX.snow>.004){if(WX.fall>.1&&(SN.seen-=dt)<=0){SN.seen=1.1/WX.fall;const N=SN.N;for(let j=0;j<N;j++){const gj=SN.iz+j;if(gj<1||gj>=SN.GH)continue;for(let i=0;i<N;i++){const gi=SN.ix+i;if(gi<1||gi>=SN.GW)continue;const q=gj*SN.GW+gi,v=SN.D[q];if(v)SN.D[q]=v>0?v-1:v+1}}SN.dirty=true}snSlide();snLay();SN.m.visible=true}else SN.m.visible=false;
-  if(WP.act&&!me.sky){WP.m.visible=true;wpStep(dt)}else WP.m.visible=false;pbUp(dt);sbUp(dt);wdUp(dt);blUp(dt);
+  if(WP.act&&!me.sky){WP.m.visible=true;wpStep(dt)}else WP.m.visible=false;pbUp(dt);sbUp(dt);wdUp(dt);
   if(GR.on){GR.T.value+=dt*WX.wind*2.2;if(WX.snow>.3)GR.im.visible=false}
   const ins=wgRoof(me.x,me.z)>me.y+1;wxSound(WX.rain*(ins?.35:1),WX.wind>.3?WX.wind*(ins?.25:1):0);wxBtn();
   for(const n of npcs)if(n.chill>0){n.chill-=dt;n.m.b.rotation.z=n.chill>0?Math.sin(clock*40)*.06:0}}
@@ -5447,7 +5440,7 @@ function nfPanel(hd){const B=(a,w,id,t,bg='#eadfcf')=>`<button data-rp="${a}:${w
   const all=npcs.filter(n=>!n.m.g.parent||n.name),mine=all.filter(nfGet).sort((a,b)=>(b.name===NF.sel)-(a.name===NF.sel)||nfGet(b)-nfGet(a));o+=H(`Your town friends${mine.length?` (${mine.length})`:''}`)+(mine.length?mine.map(n=>row(phEsc(n.name),'❤️'.repeat(nfGet(n)),B('fn','go',n.name,'Go','#ffc83d')+B('fn','fol',n.name,n.fol?'Stop following':'Follow me',n.fol?'#ffd9e6':undefined)+B('fn','hug',n.name,'🤗 Hug')+B('fn','five',n.name,'✋')+B('fn','gift',n.name,'🎁 1 🍊')+B('fn','bye',n.name,'✖'))).join(''):`<div style="opacity:.7">None yet. Make friends below!</div>`);
   const nr=all.filter(n=>!nfGet(n)).map(n=>[Math.hypot(n.x-me.x,n.z-me.z),n]).sort((a,b)=>a[0]-b[0]).slice(0,8);o+=H('Meet someone new')+nr.map(([d,n])=>row(phEsc(n.name),Math.round(d)+' m away',B('fn','add',n.name,'➕ Make friends','#ffd9e6')+B('fn','go',n.name,'Go','#ffc83d'))).join('');return o}
 phEl.style.zIndex=45;// the phone sits above the side buttons
-window.__cc={gunSet,gunOut,setPitch:v=>{pitch=v},houses,WX,wxNow:()=>evNow(),WXU,SN,WP,WG,PB,SB,SM,NF,BL,WDP,WKS,wxPick,wxKind,sbThrow,sbRoll,snAt,puddle,nfDo,nfAdd,pbAdd,blood,bolt,rpToggle:(a,b)=>rpToggle(a,b),VK,vBring:k=>vBring(k),NB,carCrash:(d)=>{const c=carState();c.dmg=d;carDent(me.m.car,14);breakParts(me.m.car,2,0,1,9)},carFix:()=>carFix(),punch,goHouse,goCity:k=>goCity(k),bldgs,sdBox,WGRAPH,sdM:()=>sdM(),SDM,setMode:k=>{save.sm=k},myCar:()=>myCar,cnClean,cars,npcCars,ev,evKind,tr,TRS,TRAMP,pets,magic:(f,k)=>magic(f,k),chat,chSay:t=>chSay(t),chClean,chOpen:()=>chOpen(),ride:{near:()=>nearRide(),off:h=>rideOff(h),RSEAT},rpDo,CITYB,goCity,fr,FAIR,FCO,FW,FC,FD,FL,AQ,frOff,goFair,spg,SPORTS,SPK,spStart,goSport,job:{jb,set:jobSet,tap:jobTap,go:jobGo,JOBB,JTASK,jB,boxes},bank:{open:bankOpen,close:bankClose,acc:bkAcc,at:()=>BK.at},townSpots,city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,goSubway,ph,phOpen,taxis,taxiSpot,ug,ugEnter,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
+window.__cc={gunSet,gunOut,setPitch:v=>{pitch=v},houses,WX,wxNow:()=>evNow(),WXU,SN,WP,WG,PB,SB,SM,NF,WDP,WKS,wxPick,wxKind,sbThrow,sbRoll,snAt,puddle,nfDo,nfAdd,pbAdd,bolt,rpToggle:(a,b)=>rpToggle(a,b),VK,vBring:k=>vBring(k),NB,carCrash:(d)=>{const c=carState();c.dmg=d;carDent(me.m.car,14);breakParts(me.m.car,2,0,1,9)},carFix:()=>carFix(),punch,goHouse,goCity:k=>goCity(k),bldgs,sdBox,WGRAPH,sdM:()=>sdM(),SDM,setMode:k=>{save.sm=k},myCar:()=>myCar,cnClean,cars,npcCars,ev,evKind,tr,TRS,TRAMP,pets,magic:(f,k)=>magic(f,k),chat,chSay:t=>chSay(t),chClean,chOpen:()=>chOpen(),ride:{near:()=>nearRide(),off:h=>rideOff(h),RSEAT},rpDo,CITYB,goCity,fr,FAIR,FCO,FW,FC,FD,FL,AQ,frOff,goFair,spg,SPORTS,SPK,spStart,goSport,job:{jb,set:jobSet,tap:jobTap,go:jobGo,JOBB,JTASK,jB,boxes},bank:{open:bankOpen,close:bankClose,acc:bkAcc,at:()=>BK.at},townSpots,city,planes,buses,busStops,BUSN,busOn,busOff,condos,liftGo,condoHome,goHeli,goBusStop,goSubway,ph,phOpen,taxis,taxiSpot,ug,ugEnter,rk:{ROCKET,rkSt,go:goRocket,space:rkSpace},sd,wm,TESLA,wmPlaces,get way(){return way},go(p){setWay(p);return sdStart()},get townForest(){return townForest},lbTest(rows){lbOnline=true;lbRows=rows},rng,npcs,npcCars,camp,wolves,ftrees,startCamp,cars,city2,get townNight(){return townNight},set townNight(v){townNight=v},get rd(){return rd},enterLobby,get area(){return area},get net(){return net},get state(){return state},get me(){return me},get fighters(){return fighters},startMatch,save:()=>save,setYaw:v=>{yaw=v},fireOn:v=>{firing=v},x:{endMatch,buildGun,scene,camera:cam,renderer,WORDER,equip,cleanSave,applyKit}};
 }
 </script>
 </body>
